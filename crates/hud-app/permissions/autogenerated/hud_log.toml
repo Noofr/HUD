@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-hud-log"
+description = "Enables the hud_log command without any pre-configured scope."
+commands.allow = ["hud_log"]
+
+[[permission]]
+identifier = "deny-hud-log"
+description = "Denies the hud_log command without any pre-configured scope."
+commands.deny = ["hud_log"]
