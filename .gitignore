@@ -1,0 +1,22 @@
+# the secret that pairs two computers: never commit
+pairing-key.txt
+
+# Python and test leftovers
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Rust
+target/
+crates/hud-app/gen/
+
+# local clutter and secrets: never commit
+.DS_Store
+.env*
+.worktrees/
+.claude/
+.impeccable/
+*.key
+*.priv
+*.p12
+*.pem

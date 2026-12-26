@@ -1,0 +1,3 @@
+[workspace]
+members = ["crates/hud-core", "crates/hud-headless", "crates/hud-hook", "crates/hud-app", "tools/licenses"]
+resolver = "2"

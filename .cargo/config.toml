@@ -1,0 +1,3 @@
+# The tests talk to servers on this machine, and so does a HUD in dev mode: never through the machine's proxy.
+[env]
+NO_PROXY = { value = "127.0.0.1,localhost", force = true }

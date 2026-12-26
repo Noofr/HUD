@@ -1,0 +1,6 @@
+# shell scripts need Unix line endings
+*.sh text eol=lf
+*.hdr binary
+# left out of GitHub's language bar and folded in diffs
+ui/vendor/** linguist-vendored
+tests/golden/** linguist-generated
