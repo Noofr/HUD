@@ -6,6 +6,10 @@
 
 **See every coding agent on your computer in one place, and answer them with a click.**
 
+[![Release](https://img.shields.io/github/v/release/Noofr/HUD)](https://github.com/Noofr/HUD/releases/latest)
+[![CI](https://github.com/Noofr/HUD/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Noofr/HUD/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/Noofr/HUD)](LICENSE)
+
 [Install](#install) · [Agents](#agents) · [Documentation](#documentation) · [Contributing](CONTRIBUTING.md) · [Releases](https://github.com/Noofr/HUD/releases)
 
 </div>
