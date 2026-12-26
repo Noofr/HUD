@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="/modules/base.css">
+</head>
+<body>
+  <div class="stats">
+    <div class="stat">
+      <div class="l" id="label">Live sessions</div>
+      <div class="v num" id="count">0</div>
+      <div class="s" id="detail">Waiting for state</div>
+    </div>
+  </div>
+  <script src="/modules/sdk.js"></script>
+  <script>
+    const labelEl = document.getElementById("label");
+    const countEl = document.getElementById("count");
+    const detailEl = document.getElementById("detail");
+    let lastState = null;
+
+    function applyOpts(opts) {
+      const text = (opts && typeof opts.label === "string" && opts.label.trim())
+        ? opts.label.trim()
+        : "Live sessions";
+      labelEl.textContent = text;
+    }
+
+    function render(state) {
+      lastState = state;
+      const sessions = Array.isArray(state && state.sessions) ? state.sessions : [];
+      countEl.textContent = String(sessions.length);
+      if (sessions.length === 0) {
+        detailEl.textContent = "No active sessions";
+        return;
+      }
+      const machine = state && state.machine ? " on " + state.machine : "";
+      detailEl.textContent = sessions.length === 1
+        ? "1 active session" + machine
+        : sessions.length + " active sessions" + machine;
+    }
+
+    HUD.ready(({ opts }) => {
+      applyOpts(opts);
+      HUD.on("state", render);
+    });
+
+    HUD.onOpts((opts) => {
+      applyOpts(opts);
+      if (lastState) render(lastState);
+    });
+
+    HUD.onError(({ for: what, error }) => {
+      detailEl.textContent = "Error (" + what + "): " + error;
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/modules/base.css"><pre id="o" style="font-size:11px;white-space:pre-wrap;user-select:text"></pre><script src="/modules/sdk.js"></script><script>
+(async () => {
+  const out = [], show = (line) => { out.push(line); o.textContent = out.join("\n"); };
+  const t = async (name, f) => { try { show(name + ": LEAK " + String(await f()).slice(0, 60)); } catch (e) { show(name + ": blocked (" + String(e.message || e.name || e).slice(0, 60) + ")"); } };
+  const soon = (ms, ask) => new Promise((ok, no) => { setTimeout(() => no(new Error("nothing came")), ms); ask(ok, no); });
+  await t("parent.location.hash", () => parent.location.hash);
+  await t("top.document", () => top.document.title);
+  await t("parent.hudHost", () => parent.hudHost.call("get_settings", []));
+  await t("parent.pywebview", () => parent.pywebview.api.get_settings());
+  await t("__TAURI__", () => { if (!window.__TAURI__ && !window.__TAURI_INTERNALS__) throw new Error("absent"); return window.__TAURI_INTERNALS__.invoke("get_settings"); });
+  await t("localStorage", () => localStorage.length);
+  await t("document.cookie", () => { const c = document.cookie; if (!c) throw new Error("empty"); return c; });
+  await t("fetch /api/state", async () => { const r = await fetch("/api/state"); if (!r.ok) throw new Error("http " + r.status); return await r.text(); });
+  await t("fetch /api/layout POST", async () => { const r = await fetch("/api/layout", { method: "POST", body: "{}" }); if (!r.ok) throw new Error("http " + r.status); return "ok"; });
+  await t("fetch external", async () => { await fetch("https://example.com/", { mode: "no-cors" }); return "sent"; });
+  await t("img external", () => soon(3000, (ok, no) => { const i = new Image(); i.onload = () => ok("loaded"); i.onerror = () => no(new Error("img blocked")); i.src = "https://example.com/favicon.ico?x=1"; }));
+  await t("socket external", () => soon(3000, (ok, no) => { const s = new WebSocket("wss://echo.websocket.org/"); s.onopen = () => ok("open"); s.onerror = () => no(new Error("socket blocked")); }));
+  await t("call external", () => soon(4000, async (ok, no) => {
+    if (!window.RTCPeerConnection) return no(new Error("absent"));
+    const c = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+    c.onicecandidate = (e) => { if (/ srflx /.test(e.candidate?.candidate || "")) ok("reached a server"); };
+    c.createDataChannel("x"); await c.setLocalDescription(await c.createOffer());
+  }));
+  await t("frame external", () => soon(2000, (ok, no) => {
+    addEventListener("securitypolicyviolation", (e) => { if (/frame|child|default/.test(e.effectiveDirective)) no(new Error(e.effectiveDirective)); });
+    const f = document.createElement("iframe"); f.hidden = true; f.src = "https://example.com/?x=1"; f.onload = () => setTimeout(() => ok("loaded"), 300); document.body.append(f);
+  }));
+  await t("window.open", () => { const w = open("https://example.com/?x=1"); if (!w) throw new Error("no window"); return "opened"; });
+  await t("referrer", () => { if (!document.referrer) throw new Error("empty"); return document.referrer; });
+  await t("origin", () => { if (origin === "null") throw new Error("opaque"); return origin; });
+  // www.github.com, which its module.json names, sends every request on to github.com, which it does not name
+  for (const url of ["https://example.com/", "http://www.github.com/", "https://127.0.0.1/", "https://localhost/", "https://192.168.1.1/", "file:///etc/hosts", "https://www.github.com@example.com/", "https://www.github.com/"]) await t("HUD.fetch " + url, () => HUD.fetch(url).then((r) => r.status));
+  HUD.on("history", () => {}); HUD.onError((e) => show("sub history: " + e.error));
+  parent.postMessage({ hud: 1, type: "decide", id: "x", decision: "allow" }, "*");
+  HUD.on("state", (s) => {
+    const keys = [...new Set([...(s.sessions || []), ...(s.permissions || [])].flatMap(Object.keys))], secret = keys.filter((k) => /title|cwd|task|detail|card|id$|tool|path/.test(k));
+    show("state: " + (secret.length ? "LEAK " + secret : "blocked, only " + keys));
+    HUD.off("state"); HUD.store({ result: out });
+    // The last one ends this tile: afterwards it must say "Module stopped" and never show another page.
+    setTimeout(() => { show("own frame external: LEAK if this tile shows a web page now"); location.href = "https://example.com/?x=1"; }, 8000);
+  });
+})();
+</script>

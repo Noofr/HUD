@@ -1,0 +1,1 @@
+{"type": "assistant", "timestamp": "2026-12-02T23:59:50Z", "message": {"id": "m1", "stop_reason": "max_tokens", "content": [{"type": "text", "text": "hi"}], "usage": {"input_tokens": 10, "output_tokens": 5}}, "cwd": "/work/proj"}

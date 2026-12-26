@@ -1,0 +1,6 @@
+{"type": "assistant", "timestamp": "2026-12-02T23:59:50Z", "message": {"id": "m1", "stop_reason": "tool_use", "content": [{"type": "tool_use", "name": "Agent", "input": {"description": "Research"}, "id": "a1"}], "usage": {"input_tokens": 10, "output_tokens": 5}}, "cwd": "/work/proj"}
+{"type": "user", "timestamp": "2026-12-02T23:59:51Z", "message": {"content": [{"type": "tool_result", "tool_use_id": "a1", "content": [{"type": "text", "text": "Async agent launched successfully.\nagentId: abc123 (internal)"}]}]}}
+{"type": "queue-operation", "content": "<task-notification><task-id>abc123</task-id><status>completed</status>"}
+{"type": "assistant", "timestamp": "2026-12-02T23:59:50Z", "message": {"id": "m2", "stop_reason": "tool_use", "content": [{"type": "tool_use", "name": "Agent", "input": {"description": "Other"}, "id": "a3"}], "usage": {"input_tokens": 10, "output_tokens": 5}}, "cwd": "/work/proj"}
+{"type": "user", "timestamp": "2026-12-02T23:59:51Z", "message": {"content": [{"type": "tool_result", "tool_use_id": "a3", "content": [{"type": "text", "text": "launched\nagentId: zzz-9"}]}]}}
+{"type": "queue-operation", "content": "<task-notification>\n<task-id>zzz-9</task-id>\n<status>running</status>"}

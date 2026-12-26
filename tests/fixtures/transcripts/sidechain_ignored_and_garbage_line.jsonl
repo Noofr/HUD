@@ -1,0 +1,5 @@
+not json {
+{"type": "assistant", "isSidechain": true, "message": {"content": [{"type": "tool_use", "name": "TodoWrite", "input": {"todos": [{"content": "sub", "status": "pending"}]}, "id": "t1"}]}}
+[]
+3
+null

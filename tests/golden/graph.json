@@ -1,0 +1,187 @@
+{
+  "sessions": [
+    {
+      "cwd": "<ROOT>/home/projects/alpha",
+      "files": {
+        "<ROOT>/home/projects/alpha/readme.md": [
+          1,
+          0,
+          1796255950.0
+        ],
+        "<ROOT>/home/projects/alpha/src/gone.rs": [
+          0,
+          1,
+          1796255960.0
+        ],
+        "<ROOT>/home/projects/alpha/src/main.rs": [
+          2,
+          1,
+          1796255980.0
+        ],
+        "<ROOT>/home/projects/beta/notes.txt": [
+          1,
+          0,
+          1796166000.0
+        ],
+        "<ROOT>/unrelated/z.txt": [
+          5,
+          5,
+          1796255995.0
+        ]
+      },
+      "last_ts": 1796255990.0,
+      "touches": [
+        [
+          "<ROOT>/home/projects/alpha/src/main.rs",
+          "read",
+          1796255940.0
+        ],
+        [
+          "<ROOT>/home/projects/alpha/src/main.rs",
+          "write",
+          1796255980.0
+        ],
+        [
+          "<ROOT>/home/projects/alpha/src/gone.rs",
+          "write",
+          1796255960.0
+        ],
+        [
+          "<ROOT>/home/projects/beta/notes.txt",
+          "read",
+          1796166000.0
+        ],
+        [
+          "<ROOT>/unrelated/z.txt",
+          "read",
+          1796255995.0
+        ]
+      ]
+    },
+    {
+      "cwd": "<ROOT>/other/elsewhere",
+      "files": {
+        "<ROOT>/other/elsewhere/sub/deep.txt": [
+          0,
+          3,
+          1796255900.0
+        ]
+      },
+      "last_ts": 1796255900.0,
+      "touches": [
+        [
+          "<ROOT>/other/elsewhere/sub/deep.txt",
+          "write",
+          1796255900.0
+        ]
+      ]
+    },
+    {
+      "cwd": "<ROOT>/home",
+      "files": {},
+      "last_ts": 1796255999.0,
+      "touches": []
+    },
+    {
+      "cwd": "<ROOT>/home/projects",
+      "files": {},
+      "last_ts": 1796255998.0,
+      "touches": []
+    },
+    {
+      "cwd": null,
+      "files": {},
+      "last_ts": 1796255997.0,
+      "touches": []
+    }
+  ],
+  "snapshot": {
+    "now": 1796256000.0,
+    "projects": [
+      {
+        "active": true,
+        "bytes": 32,
+        "file_count": 3,
+        "files": [
+          {
+            "path": "README.md",
+            "r": 1,
+            "size": 7,
+            "w": 0
+          },
+          {
+            "path": "src/lib.rs",
+            "r": 0,
+            "size": 13,
+            "w": 0
+          },
+          {
+            "path": "src/main.rs",
+            "r": 2,
+            "size": 12,
+            "w": 1
+          }
+        ],
+        "name": "alpha",
+        "root": "<ROOT>/home/projects/alpha",
+        "truncated": false,
+        "weight": 32
+      },
+      {
+        "active": false,
+        "bytes": 10,
+        "file_count": 1,
+        "files": [
+          {
+            "path": "notes.txt",
+            "r": 1,
+            "size": 10,
+            "w": 0
+          }
+        ],
+        "name": "beta",
+        "root": "<ROOT>/home/projects/beta",
+        "truncated": false,
+        "weight": 10
+      }
+    ],
+    "touches": [
+      {
+        "kind": "read",
+        "path": "notes.txt",
+        "project": "<ROOT>/home/projects/beta",
+        "ts": 1796166000.0
+      },
+      {
+        "kind": "read",
+        "path": "src/main.rs",
+        "project": "<ROOT>/home/projects/alpha",
+        "ts": 1796255940.0
+      },
+      {
+        "kind": "write",
+        "path": "src/gone.rs",
+        "project": "<ROOT>/home/projects/alpha",
+        "ts": 1796255960.0
+      },
+      {
+        "kind": "write",
+        "path": "src/main.rs",
+        "project": "<ROOT>/home/projects/alpha",
+        "ts": 1796255980.0
+      }
+    ]
+  },
+  "tree": {
+    "home/projects/.hidden/h.txt": "hidden",
+    "home/projects/alpha/.git/HEAD": "ref: refs/heads/main",
+    "home/projects/alpha/README.md": "# alpha",
+    "home/projects/alpha/a.pyc": "x",
+    "home/projects/alpha/node_modules/x.js": "junk",
+    "home/projects/alpha/src/lib.rs": "pub fn f() {}",
+    "home/projects/alpha/src/main.rs": "fn main() {}",
+    "home/projects/beta/notes.txt": "beta notes",
+    "other/elsewhere/e.txt": "elsewhere",
+    "other/elsewhere/sub/deep.txt": "deep"
+  }
+}

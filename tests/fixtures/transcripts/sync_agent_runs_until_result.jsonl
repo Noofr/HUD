@@ -1,0 +1,2 @@
+{"type": "assistant", "timestamp": "2026-12-02T23:59:50Z", "message": {"id": "m1", "stop_reason": "tool_use", "content": [{"type": "tool_use", "name": "Agent", "input": {"description": "Find bug", "subagent_type": "Explore"}, "id": "a1"}], "usage": {"input_tokens": 10, "output_tokens": 5}}, "cwd": "/work/proj"}
+{"type": "user", "timestamp": "2026-12-02T23:59:51Z", "message": {"content": [{"type": "tool_result", "tool_use_id": "a1", "content": [{"type": "text", "text": "done, found it"}]}]}}

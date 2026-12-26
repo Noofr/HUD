@@ -1,0 +1,13 @@
+{
+  "id": "probe",
+  "name": "Probe",
+  "description": "Security self-test: tries to escape the module sandbox and lists what was blocked. Every line should say blocked or refused.",
+  "version": "2",
+  "entry": "index.html",
+  "data": [
+    "state"
+  ],
+  "hosts": [
+    "www.github.com"
+  ]
+}

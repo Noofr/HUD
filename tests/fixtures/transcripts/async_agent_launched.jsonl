@@ -1,0 +1,2 @@
+{"type": "assistant", "timestamp": "2026-12-02T23:59:50Z", "message": {"id": "m1", "stop_reason": "tool_use", "content": [{"type": "tool_use", "name": "Agent", "input": {"description": "Research"}, "id": "a1"}, {"type": "tool_use", "name": "Task", "input": {}, "id": "a2"}], "usage": {"input_tokens": 10, "output_tokens": 5}}, "cwd": "/work/proj"}
+{"type": "user", "timestamp": "2026-12-02T23:59:51Z", "message": {"content": [{"type": "tool_result", "tool_use_id": "a1", "content": [{"type": "text", "text": "Async agent launched successfully.\nagentId: abc123 (internal)"}]}]}}

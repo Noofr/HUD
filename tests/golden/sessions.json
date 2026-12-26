@@ -1,0 +1,738 @@
+{
+  "async_agent_launched": {
+    "snapshot": {
+      "agents": [
+        {
+          "desc": "Research",
+          "id": "a1",
+          "started": 1796255990.0,
+          "type": "general"
+        },
+        {
+          "desc": "agent",
+          "id": "a2",
+          "started": 1796255990.0,
+          "type": "general"
+        }
+      ],
+      "cwd": "/work/proj",
+      "id": "async_agent_launched",
+      "last_ts": 1796255991.0,
+      "phase": "working",
+      "project": "proj",
+      "tasks": [],
+      "title": "Untitled session"
+    },
+    "summary": {
+      "cwd": "/work/proj",
+      "done": 0,
+      "id": "async_agent_launched",
+      "last_task": null,
+      "last_ts": 1796255991.0,
+      "live": true,
+      "phase": "working",
+      "project": "proj",
+      "title": "Untitled session",
+      "total": 0
+    }
+  },
+  "async_agent_runs_until_notification": {
+    "snapshot": {
+      "agents": [
+        {
+          "desc": "Other",
+          "id": "a3",
+          "started": 1796255990.0,
+          "type": "general"
+        }
+      ],
+      "cwd": "/work/proj",
+      "id": "async_agent_runs_until_notification",
+      "last_ts": 1796255991.0,
+      "phase": "working",
+      "project": "proj",
+      "tasks": [],
+      "title": "Untitled session"
+    },
+    "summary": {
+      "cwd": "/work/proj",
+      "done": 0,
+      "id": "async_agent_runs_until_notification",
+      "last_task": null,
+      "last_ts": 1796255991.0,
+      "live": true,
+      "phase": "working",
+      "project": "proj",
+      "title": "Untitled session",
+      "total": 0
+    }
+  },
+  "files_touched": {
+    "snapshot": {
+      "agents": [],
+      "cwd": "/work/proj",
+      "id": "files_touched",
+      "last_ts": 1796255990.0,
+      "phase": "working",
+      "project": "proj",
+      "tasks": [],
+      "title": "Untitled session"
+    },
+    "summary": {
+      "cwd": "/work/proj",
+      "done": 0,
+      "id": "files_touched",
+      "last_task": null,
+      "last_ts": 1796255990.0,
+      "live": true,
+      "phase": "working",
+      "project": "proj",
+      "title": "Untitled session",
+      "total": 0
+    }
+  },
+  "fresh_working": {
+    "snapshot": {
+      "agents": [],
+      "cwd": "/work/proj",
+      "id": "fresh_working",
+      "last_ts": 1796255701.0,
+      "phase": "working",
+      "project": "proj",
+      "tasks": [],
+      "title": "Untitled session"
+    },
+    "summary": {
+      "cwd": "/work/proj",
+      "done": 0,
+      "id": "fresh_working",
+      "last_task": null,
+      "last_ts": 1796255701.0,
+      "live": true,
+      "phase": "working",
+      "project": "proj",
+      "title": "Untitled session",
+      "total": 0
+    }
+  },
+  "invalid_utf8_line": {
+    "snapshot": {
+      "agents": [],
+      "cwd": "/work/proj",
+      "id": "invalid_utf8_line",
+      "last_ts": 1796255990.0,
+      "phase": "working",
+      "project": "proj",
+      "tasks": [
+        {
+          "active": null,
+          "content": "ok",
+          "id": "1",
+          "status": "pending"
+        }
+      ],
+      "title": "Untitled session"
+    },
+    "summary": {
+      "cwd": "/work/proj",
+      "done": 0,
+      "id": "invalid_utf8_line",
+      "last_task": "ok",
+      "last_ts": 1796255990.0,
+      "live": true,
+      "phase": "working",
+      "project": "proj",
+      "title": "Untitled session",
+      "total": 1
+    }
+  },
+  "no_cwd_uses_folder": {
+    "snapshot": {
+      "agents": [],
+      "cwd": null,
+      "id": "no_cwd_uses_folder",
+      "last_ts": 1796255990.0,
+      "phase": "waiting",
+      "project": "transcripts",
+      "tasks": [],
+      "title": "Untitled session"
+    },
+    "summary": {
+      "cwd": null,
+      "done": 0,
+      "id": "no_cwd_uses_folder",
+      "last_task": null,
+      "last_ts": 1796255990.0,
+      "live": true,
+      "phase": "waiting",
+      "project": "transcripts",
+      "title": "Untitled session",
+      "total": 0
+    }
+  },
+  "old_session_not_live": {
+    "snapshot": {
+      "agents": [],
+      "cwd": "/work/proj",
+      "id": "old_session_not_live",
+      "last_ts": 1796252400.0,
+      "phase": "waiting",
+      "project": "proj",
+      "tasks": [],
+      "title": "Untitled session"
+    },
+    "summary": {
+      "cwd": "/work/proj",
+      "done": 0,
+      "id": "old_session_not_live",
+      "last_task": null,
+      "last_ts": 1796252400.0,
+      "live": false,
+      "phase": "waiting",
+      "project": "proj",
+      "title": "Untitled session",
+      "total": 0
+    }
+  },
+  "phase": {
+    "snapshot": {
+      "agents": [],
+      "cwd": "/work/proj",
+      "id": "phase",
+      "last_ts": 1796255991.0,
+      "phase": "working",
+      "project": "proj",
+      "tasks": [],
+      "title": "Untitled session"
+    },
+    "summary": {
+      "cwd": "/work/proj",
+      "done": 0,
+      "id": "phase",
+      "last_task": null,
+      "last_ts": 1796255991.0,
+      "live": true,
+      "phase": "working",
+      "project": "proj",
+      "title": "Untitled session",
+      "total": 0
+    }
+  },
+  "phase_other_stop": {
+    "snapshot": {
+      "agents": [],
+      "cwd": "/work/proj",
+      "id": "phase_other_stop",
+      "last_ts": 1796255990.0,
+      "phase": "working",
+      "project": "proj",
+      "tasks": [],
+      "title": "Untitled session"
+    },
+    "summary": {
+      "cwd": "/work/proj",
+      "done": 0,
+      "id": "phase_other_stop",
+      "last_task": null,
+      "last_ts": 1796255990.0,
+      "live": true,
+      "phase": "working",
+      "project": "proj",
+      "title": "Untitled session",
+      "total": 0
+    }
+  },
+  "phase_waiting": {
+    "snapshot": {
+      "agents": [],
+      "cwd": "/work/proj",
+      "id": "phase_waiting",
+      "last_ts": 1796255990.0,
+      "phase": "waiting",
+      "project": "proj",
+      "tasks": [],
+      "title": "Untitled session"
+    },
+    "summary": {
+      "cwd": "/work/proj",
+      "done": 0,
+      "id": "phase_waiting",
+      "last_task": null,
+      "last_ts": 1796255990.0,
+      "live": true,
+      "phase": "waiting",
+      "project": "proj",
+      "title": "Untitled session",
+      "total": 0
+    }
+  },
+  "plan_out_of_range": {
+    "snapshot": {
+      "agents": [],
+      "cwd": "/work/proj",
+      "id": "plan_out_of_range",
+      "last_ts": 1796255990.0,
+      "phase": "working",
+      "project": "proj",
+      "tasks": [
+        {
+          "content": "A",
+          "id": "1",
+          "status": "pending"
+        },
+        {
+          "content": "B",
+          "id": "2",
+          "status": "pending"
+        }
+      ],
+      "title": "Untitled session"
+    },
+    "summary": {
+      "cwd": "/work/proj",
+      "done": 0,
+      "id": "plan_out_of_range",
+      "last_task": "A",
+      "last_ts": 1796255990.0,
+      "live": true,
+      "phase": "working",
+      "project": "proj",
+      "title": "Untitled session",
+      "total": 2
+    }
+  },
+  "sidechain_ignored_and_garbage_line": {
+    "snapshot": {
+      "agents": [],
+      "cwd": null,
+      "id": "sidechain_ignored_and_garbage_line",
+      "last_ts": 0.0,
+      "phase": "idle",
+      "project": "transcripts",
+      "tasks": [],
+      "title": "Untitled session"
+    },
+    "summary": {
+      "cwd": null,
+      "done": 0,
+      "id": "sidechain_ignored_and_garbage_line",
+      "last_task": null,
+      "last_ts": 0.0,
+      "live": false,
+      "phase": "idle",
+      "project": "transcripts",
+      "title": "Untitled session",
+      "total": 0
+    }
+  },
+  "stale_working": {
+    "snapshot": {
+      "agents": [],
+      "cwd": "/work/proj",
+      "id": "stale_working",
+      "last_ts": 1796255699.0,
+      "phase": "idle",
+      "project": "proj",
+      "tasks": [],
+      "title": "Untitled session"
+    },
+    "summary": {
+      "cwd": "/work/proj",
+      "done": 0,
+      "id": "stale_working",
+      "last_task": null,
+      "last_ts": 1796255699.0,
+      "live": false,
+      "phase": "idle",
+      "project": "proj",
+      "title": "Untitled session",
+      "total": 0
+    }
+  },
+  "sync_agent_running": {
+    "snapshot": {
+      "agents": [
+        {
+          "desc": "Find bug",
+          "id": "a1",
+          "started": 1796255990.0,
+          "type": "Explore"
+        }
+      ],
+      "cwd": "/work/proj",
+      "id": "sync_agent_running",
+      "last_ts": 1796255990.0,
+      "phase": "working",
+      "project": "proj",
+      "tasks": [],
+      "title": "Untitled session"
+    },
+    "summary": {
+      "cwd": "/work/proj",
+      "done": 0,
+      "id": "sync_agent_running",
+      "last_task": null,
+      "last_ts": 1796255990.0,
+      "live": true,
+      "phase": "working",
+      "project": "proj",
+      "title": "Untitled session",
+      "total": 0
+    }
+  },
+  "sync_agent_runs_until_result": {
+    "snapshot": {
+      "agents": [],
+      "cwd": "/work/proj",
+      "id": "sync_agent_runs_until_result",
+      "last_ts": 1796255991.0,
+      "phase": "working",
+      "project": "proj",
+      "tasks": [],
+      "title": "Untitled session"
+    },
+    "summary": {
+      "cwd": "/work/proj",
+      "done": 0,
+      "id": "sync_agent_runs_until_result",
+      "last_task": null,
+      "last_ts": 1796255991.0,
+      "live": true,
+      "phase": "working",
+      "project": "proj",
+      "title": "Untitled session",
+      "total": 0
+    }
+  },
+  "task_create_and_update": {
+    "snapshot": {
+      "agents": [],
+      "cwd": "/work/proj",
+      "id": "task_create_and_update",
+      "last_ts": 1796255991.0,
+      "phase": "working",
+      "project": "proj",
+      "tasks": [
+        {
+          "active": null,
+          "content": "Write tests",
+          "id": "7",
+          "status": "in_progress"
+        }
+      ],
+      "title": "Untitled session"
+    },
+    "summary": {
+      "cwd": "/work/proj",
+      "done": 0,
+      "id": "task_create_and_update",
+      "last_task": "Write tests",
+      "last_ts": 1796255991.0,
+      "live": true,
+      "phase": "working",
+      "project": "proj",
+      "title": "Untitled session",
+      "total": 1
+    }
+  },
+  "task_create_unresolved": {
+    "snapshot": {
+      "agents": [],
+      "cwd": "/work/proj",
+      "id": "task_create_unresolved",
+      "last_ts": 1796255991.0,
+      "phase": "working",
+      "project": "proj",
+      "tasks": [
+        {
+          "active": "Describing",
+          "content": "From description",
+          "id": "1",
+          "status": "pending"
+        },
+        {
+          "active": "Seconding",
+          "content": "Second!",
+          "id": "2",
+          "status": "completed"
+        }
+      ],
+      "title": "Untitled session"
+    },
+    "summary": {
+      "cwd": "/work/proj",
+      "done": 1,
+      "id": "task_create_unresolved",
+      "last_task": "Second!",
+      "last_ts": 1796255991.0,
+      "live": true,
+      "phase": "working",
+      "project": "proj",
+      "title": "Untitled session",
+      "total": 2
+    }
+  },
+  "task_update_deleted": {
+    "snapshot": {
+      "agents": [],
+      "cwd": "/work/proj",
+      "id": "task_update_deleted",
+      "last_ts": 1796255991.0,
+      "phase": "working",
+      "project": "proj",
+      "tasks": [
+        {
+          "active": null,
+          "content": "B",
+          "id": "2",
+          "status": "pending"
+        }
+      ],
+      "title": "Untitled session"
+    },
+    "summary": {
+      "cwd": "/work/proj",
+      "done": 0,
+      "id": "task_update_deleted",
+      "last_task": "B",
+      "last_ts": 1796255991.0,
+      "live": true,
+      "phase": "working",
+      "project": "proj",
+      "title": "Untitled session",
+      "total": 1
+    }
+  },
+  "title_agent_name": {
+    "snapshot": {
+      "agents": [],
+      "cwd": null,
+      "id": "title_agent_name",
+      "last_ts": 0.0,
+      "phase": "idle",
+      "project": "transcripts",
+      "tasks": [],
+      "title": "Agent Named"
+    },
+    "summary": {
+      "cwd": null,
+      "done": 0,
+      "id": "title_agent_name",
+      "last_task": null,
+      "last_ts": 0.0,
+      "live": false,
+      "phase": "idle",
+      "project": "transcripts",
+      "title": "Agent Named",
+      "total": 0
+    }
+  },
+  "title_last_prompt": {
+    "snapshot": {
+      "agents": [],
+      "cwd": null,
+      "id": "title_last_prompt",
+      "last_ts": 0.0,
+      "phase": "idle",
+      "project": "transcripts",
+      "tasks": [],
+      "title": "just a prompt"
+    },
+    "summary": {
+      "cwd": null,
+      "done": 0,
+      "id": "title_last_prompt",
+      "last_task": null,
+      "last_ts": 0.0,
+      "live": false,
+      "phase": "idle",
+      "project": "transcripts",
+      "title": "just a prompt",
+      "total": 0
+    }
+  },
+  "title_long_prompt": {
+    "snapshot": {
+      "agents": [],
+      "cwd": null,
+      "id": "title_long_prompt",
+      "last_ts": 0.0,
+      "phase": "idle",
+      "project": "transcripts",
+      "tasks": [],
+      "title": "éééééééééééééééééééééééééééééééééééééééé日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本"
+    },
+    "summary": {
+      "cwd": null,
+      "done": 0,
+      "id": "title_long_prompt",
+      "last_task": null,
+      "last_ts": 0.0,
+      "live": false,
+      "phase": "idle",
+      "project": "transcripts",
+      "title": "éééééééééééééééééééééééééééééééééééééééé日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本日本",
+      "total": 0
+    }
+  },
+  "titles": {
+    "snapshot": {
+      "agents": [],
+      "cwd": "/work/proj",
+      "id": "titles",
+      "last_ts": 1796255990.0,
+      "phase": "waiting",
+      "project": "proj",
+      "tasks": [],
+      "title": "Custom One"
+    },
+    "summary": {
+      "cwd": "/work/proj",
+      "done": 0,
+      "id": "titles",
+      "last_task": null,
+      "last_ts": 1796255990.0,
+      "live": true,
+      "phase": "waiting",
+      "project": "proj",
+      "title": "Custom One",
+      "total": 0
+    }
+  },
+  "todowrite_replaces_list": {
+    "snapshot": {
+      "agents": [],
+      "cwd": "/work/proj",
+      "id": "todowrite_replaces_list",
+      "last_ts": 1796255990.0,
+      "phase": "working",
+      "project": "proj",
+      "tasks": [
+        {
+          "active": "Doing X",
+          "content": "X",
+          "id": "1",
+          "status": "in_progress"
+        },
+        {
+          "active": null,
+          "content": "Y",
+          "id": "2",
+          "status": "pending"
+        }
+      ],
+      "title": "Untitled session"
+    },
+    "summary": {
+      "cwd": "/work/proj",
+      "done": 0,
+      "id": "todowrite_replaces_list",
+      "last_task": "Doing X",
+      "last_ts": 1796255990.0,
+      "live": true,
+      "phase": "working",
+      "project": "proj",
+      "title": "Untitled session",
+      "total": 2
+    }
+  },
+  "untitled": {
+    "snapshot": {
+      "agents": [],
+      "cwd": "/work/proj",
+      "id": "untitled",
+      "last_ts": 1796255990.0,
+      "phase": "waiting",
+      "project": "proj",
+      "tasks": [],
+      "title": "Untitled session"
+    },
+    "summary": {
+      "cwd": "/work/proj",
+      "done": 0,
+      "id": "untitled",
+      "last_task": null,
+      "last_ts": 1796255990.0,
+      "live": true,
+      "phase": "waiting",
+      "project": "proj",
+      "title": "Untitled session",
+      "total": 0
+    }
+  },
+  "update_plan_done_and_start": {
+    "snapshot": {
+      "agents": [],
+      "cwd": "/work/proj",
+      "id": "update_plan_done_and_start",
+      "last_ts": 1796255990.0,
+      "phase": "working",
+      "project": "proj",
+      "tasks": [
+        {
+          "content": "A",
+          "id": "1",
+          "status": "completed"
+        },
+        {
+          "content": "B",
+          "id": "2",
+          "status": "pending"
+        },
+        {
+          "content": "C",
+          "id": "3",
+          "status": "in_progress"
+        }
+      ],
+      "title": "Untitled session"
+    },
+    "summary": {
+      "cwd": "/work/proj",
+      "done": 1,
+      "id": "update_plan_done_and_start",
+      "last_task": "C",
+      "last_ts": 1796255990.0,
+      "live": true,
+      "phase": "working",
+      "project": "proj",
+      "title": "Untitled session",
+      "total": 3
+    }
+  },
+  "update_plan_items_and_advance": {
+    "snapshot": {
+      "agents": [],
+      "cwd": "/work/proj",
+      "id": "update_plan_items_and_advance",
+      "last_ts": 1796255990.0,
+      "phase": "working",
+      "project": "proj",
+      "tasks": [
+        {
+          "content": "A",
+          "id": "1",
+          "status": "completed"
+        },
+        {
+          "content": "B",
+          "id": "2",
+          "status": "in_progress"
+        }
+      ],
+      "title": "Untitled session"
+    },
+    "summary": {
+      "cwd": "/work/proj",
+      "done": 1,
+      "id": "update_plan_items_and_advance",
+      "last_task": "B",
+      "last_ts": 1796255990.0,
+      "live": true,
+      "phase": "working",
+      "project": "proj",
+      "title": "Untitled session",
+      "total": 2
+    }
+  }
+}

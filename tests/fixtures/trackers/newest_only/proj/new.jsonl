@@ -1,0 +1,1 @@
+{"type": "assistant", "timestamp": "2026-12-03T00:00:00Z", "message": {"id": "new", "stop_reason": "end_turn", "content": [{"type": "text", "text": "done"}], "usage": {"input_tokens": 10, "output_tokens": 5}}, "cwd": "/work/proj"}

@@ -1,0 +1,18 @@
+{
+  "id": "hello",
+  "name": "Hello Sessions",
+  "description": "Example module that shows the number of live Claude Code sessions.",
+  "version": "1",
+  "entry": "index.html",
+  "data": ["state"],
+  "min_h": 72,
+  "multiple": true,
+  "options": [
+    {
+      "key": "label",
+      "label": "Label",
+      "type": "text",
+      "default": "Live sessions"
+    }
+  ]
+}

@@ -1,0 +1,544 @@
+{
+  "closed_session": {
+    "history": [
+      {
+        "cwd": "/work/proj",
+        "done": 0,
+        "id": "a",
+        "last_task": null,
+        "last_ts": 1796255990.0,
+        "live": false,
+        "phase": "idle",
+        "project": "proj",
+        "title": "Untitled session",
+        "total": 0
+      }
+    ],
+    "open_dirs": [],
+    "snapshot": {
+      "now": 1796256000.0,
+      "sessions": [
+        {
+          "agents": [],
+          "cwd": "/work/proj",
+          "id": "a",
+          "last_ts": 1796255990.0,
+          "phase": "idle",
+          "project": "proj",
+          "tasks": [],
+          "title": "Untitled session"
+        }
+      ],
+      "usage": {
+        "five_hour": {
+          "cache_read": 0,
+          "cache_write": 0,
+          "input": 10,
+          "output": 5,
+          "weighted": 35.0
+        },
+        "week": {
+          "cache_read": 0,
+          "cache_write": 0,
+          "input": 10,
+          "output": 5,
+          "weighted": 35.0
+        }
+      }
+    },
+    "usage": {
+      "five_hour": {
+        "cache_read": 0,
+        "cache_write": 0,
+        "input": 10,
+        "output": 5,
+        "weighted": 35.0
+      },
+      "week": {
+        "cache_read": 0,
+        "cache_write": 0,
+        "input": 10,
+        "output": 5,
+        "weighted": 35.0
+      }
+    }
+  },
+  "newest_only": {
+    "history": [
+      {
+        "cwd": "/work/proj",
+        "done": 0,
+        "id": "new",
+        "last_task": null,
+        "last_ts": 1796256000.0,
+        "live": true,
+        "phase": "waiting",
+        "project": "proj",
+        "title": "Untitled session",
+        "total": 0
+      },
+      {
+        "cwd": "/work/proj",
+        "done": 0,
+        "id": "old",
+        "last_task": null,
+        "last_ts": 1796255400.0,
+        "live": false,
+        "phase": "idle",
+        "project": "proj",
+        "title": "Untitled session",
+        "total": 0
+      }
+    ],
+    "open_dirs": [
+      "/work/proj"
+    ],
+    "snapshot": {
+      "now": 1796256000.0,
+      "sessions": [
+        {
+          "agents": [],
+          "cwd": "/work/proj",
+          "id": "new",
+          "last_ts": 1796256000.0,
+          "phase": "waiting",
+          "project": "proj",
+          "tasks": [],
+          "title": "Untitled session"
+        },
+        {
+          "agents": [],
+          "cwd": "/work/proj",
+          "id": "old",
+          "last_ts": 1796255400.0,
+          "phase": "idle",
+          "project": "proj",
+          "tasks": [],
+          "title": "Untitled session"
+        }
+      ],
+      "usage": {
+        "five_hour": {
+          "cache_read": 0,
+          "cache_write": 0,
+          "input": 20,
+          "output": 10,
+          "weighted": 70.0
+        },
+        "week": {
+          "cache_read": 0,
+          "cache_write": 0,
+          "input": 20,
+          "output": 10,
+          "weighted": 70.0
+        }
+      }
+    },
+    "usage": {
+      "five_hour": {
+        "cache_read": 0,
+        "cache_write": 0,
+        "input": 20,
+        "output": 10,
+        "weighted": 70.0
+      },
+      "week": {
+        "cache_read": 0,
+        "cache_write": 0,
+        "input": 20,
+        "output": 10,
+        "weighted": 70.0
+      }
+    }
+  },
+  "open_session": {
+    "history": [
+      {
+        "cwd": "/work/proj",
+        "done": 0,
+        "id": "a",
+        "last_task": null,
+        "last_ts": 1796255990.0,
+        "live": true,
+        "phase": "waiting",
+        "project": "proj",
+        "title": "Untitled session",
+        "total": 0
+      }
+    ],
+    "open_dirs": [
+      "/WORK/proj/"
+    ],
+    "snapshot": {
+      "now": 1796256000.0,
+      "sessions": [
+        {
+          "agents": [],
+          "cwd": "/work/proj",
+          "id": "a",
+          "last_ts": 1796255990.0,
+          "phase": "waiting",
+          "project": "proj",
+          "tasks": [],
+          "title": "Untitled session"
+        }
+      ],
+      "usage": {
+        "five_hour": {
+          "cache_read": 0,
+          "cache_write": 0,
+          "input": 10,
+          "output": 5,
+          "weighted": 35.0
+        },
+        "week": {
+          "cache_read": 0,
+          "cache_write": 0,
+          "input": 10,
+          "output": 5,
+          "weighted": 35.0
+        }
+      }
+    },
+    "usage": {
+      "five_hour": {
+        "cache_read": 0,
+        "cache_write": 0,
+        "input": 10,
+        "output": 5,
+        "weighted": 35.0
+      },
+      "week": {
+        "cache_read": 0,
+        "cache_write": 0,
+        "input": 10,
+        "output": 5,
+        "weighted": 35.0
+      }
+    }
+  },
+  "sibling_prefix_not_open": {
+    "history": [
+      {
+        "cwd": "/work/proj",
+        "done": 0,
+        "id": "a",
+        "last_task": null,
+        "last_ts": 1796255990.0,
+        "live": false,
+        "phase": "idle",
+        "project": "proj",
+        "title": "Untitled session",
+        "total": 0
+      }
+    ],
+    "open_dirs": [
+      "/work/pro"
+    ],
+    "snapshot": {
+      "now": 1796256000.0,
+      "sessions": [
+        {
+          "agents": [],
+          "cwd": "/work/proj",
+          "id": "a",
+          "last_ts": 1796255990.0,
+          "phase": "idle",
+          "project": "proj",
+          "tasks": [],
+          "title": "Untitled session"
+        }
+      ],
+      "usage": {
+        "five_hour": {
+          "cache_read": 0,
+          "cache_write": 0,
+          "input": 10,
+          "output": 5,
+          "weighted": 35.0
+        },
+        "week": {
+          "cache_read": 0,
+          "cache_write": 0,
+          "input": 10,
+          "output": 5,
+          "weighted": 35.0
+        }
+      }
+    },
+    "usage": {
+      "five_hour": {
+        "cache_read": 0,
+        "cache_write": 0,
+        "input": 10,
+        "output": 5,
+        "weighted": 35.0
+      },
+      "week": {
+        "cache_read": 0,
+        "cache_write": 0,
+        "input": 10,
+        "output": 5,
+        "weighted": 35.0
+      }
+    }
+  },
+  "subfolder_open": {
+    "history": [
+      {
+        "cwd": "/work/proj",
+        "done": 0,
+        "id": "a",
+        "last_task": null,
+        "last_ts": 1796255990.0,
+        "live": true,
+        "phase": "waiting",
+        "project": "proj",
+        "title": "Untitled session",
+        "total": 0
+      }
+    ],
+    "open_dirs": [
+      "/work"
+    ],
+    "snapshot": {
+      "now": 1796256000.0,
+      "sessions": [
+        {
+          "agents": [],
+          "cwd": "/work/proj",
+          "id": "a",
+          "last_ts": 1796255990.0,
+          "phase": "waiting",
+          "project": "proj",
+          "tasks": [],
+          "title": "Untitled session"
+        }
+      ],
+      "usage": {
+        "five_hour": {
+          "cache_read": 0,
+          "cache_write": 0,
+          "input": 10,
+          "output": 5,
+          "weighted": 35.0
+        },
+        "week": {
+          "cache_read": 0,
+          "cache_write": 0,
+          "input": 10,
+          "output": 5,
+          "weighted": 35.0
+        }
+      }
+    },
+    "usage": {
+      "five_hour": {
+        "cache_read": 0,
+        "cache_write": 0,
+        "input": 10,
+        "output": 5,
+        "weighted": 35.0
+      },
+      "week": {
+        "cache_read": 0,
+        "cache_write": 0,
+        "input": 10,
+        "output": 5,
+        "weighted": 35.0
+      }
+    }
+  },
+  "unknown_processes": {
+    "history": [
+      {
+        "cwd": "/work/proj",
+        "done": 0,
+        "id": "a",
+        "last_task": null,
+        "last_ts": 1796255990.0,
+        "live": true,
+        "phase": "waiting",
+        "project": "proj",
+        "title": "Untitled session",
+        "total": 0
+      }
+    ],
+    "open_dirs": null,
+    "snapshot": {
+      "now": 1796256000.0,
+      "sessions": [
+        {
+          "agents": [],
+          "cwd": "/work/proj",
+          "id": "a",
+          "last_ts": 1796255990.0,
+          "phase": "waiting",
+          "project": "proj",
+          "tasks": [],
+          "title": "Untitled session"
+        }
+      ],
+      "usage": {
+        "five_hour": {
+          "cache_read": 0,
+          "cache_write": 0,
+          "input": 10,
+          "output": 5,
+          "weighted": 35.0
+        },
+        "week": {
+          "cache_read": 0,
+          "cache_write": 0,
+          "input": 10,
+          "output": 5,
+          "weighted": 35.0
+        }
+      }
+    },
+    "usage": {
+      "five_hour": {
+        "cache_read": 0,
+        "cache_write": 0,
+        "input": 10,
+        "output": 5,
+        "weighted": 35.0
+      },
+      "week": {
+        "cache_read": 0,
+        "cache_write": 0,
+        "input": 10,
+        "output": 5,
+        "weighted": 35.0
+      }
+    }
+  },
+  "usage_dedupe": {
+    "history": [
+      {
+        "cwd": "/work/proj",
+        "done": 0,
+        "id": "a",
+        "last_task": null,
+        "last_ts": 1796255990.0,
+        "live": false,
+        "phase": "idle",
+        "project": "proj",
+        "title": "Untitled session",
+        "total": 0
+      }
+    ],
+    "open_dirs": null,
+    "snapshot": {
+      "now": 1796256000.0,
+      "sessions": [
+        {
+          "agents": [],
+          "cwd": "/work/proj",
+          "id": "a",
+          "last_ts": 1796255990.0,
+          "phase": "idle",
+          "project": "proj",
+          "tasks": [],
+          "title": "Untitled session"
+        }
+      ],
+      "usage": {
+        "five_hour": {
+          "cache_read": 0,
+          "cache_write": 0,
+          "input": 100,
+          "output": 10,
+          "weighted": 150.0
+        },
+        "week": {
+          "cache_read": 0,
+          "cache_write": 0,
+          "input": 100,
+          "output": 10,
+          "weighted": 150.0
+        }
+      }
+    },
+    "usage": {
+      "five_hour": {
+        "cache_read": 0,
+        "cache_write": 0,
+        "input": 100,
+        "output": 10,
+        "weighted": 150.0
+      },
+      "week": {
+        "cache_read": 0,
+        "cache_write": 0,
+        "input": 100,
+        "output": 10,
+        "weighted": 150.0
+      }
+    }
+  },
+  "usage_windows": {
+    "history": [
+      {
+        "cwd": "/work/proj",
+        "done": 0,
+        "id": "a",
+        "last_task": null,
+        "last_ts": 1796255900.0,
+        "live": true,
+        "phase": "waiting",
+        "project": "proj",
+        "title": "Untitled session",
+        "total": 0
+      }
+    ],
+    "open_dirs": null,
+    "snapshot": {
+      "now": 1796256000.0,
+      "sessions": [
+        {
+          "agents": [],
+          "cwd": "/work/proj",
+          "id": "a",
+          "last_ts": 1796255900.0,
+          "phase": "waiting",
+          "project": "proj",
+          "tasks": [],
+          "title": "Untitled session"
+        }
+      ],
+      "usage": {
+        "five_hour": {
+          "cache_read": 1000,
+          "cache_write": 8,
+          "input": 100,
+          "output": 10,
+          "weighted": 260.0
+        },
+        "week": {
+          "cache_read": 3000,
+          "cache_write": 24,
+          "input": 300,
+          "output": 30,
+          "weighted": 780.0
+        }
+      }
+    },
+    "usage": {
+      "five_hour": {
+        "cache_read": 1000,
+        "cache_write": 8,
+        "input": 100,
+        "output": 10,
+        "weighted": 260.0
+      },
+      "week": {
+        "cache_read": 3000,
+        "cache_write": 24,
+        "input": 300,
+        "output": 30,
+        "weighted": 780.0
+      }
+    }
+  }
+}

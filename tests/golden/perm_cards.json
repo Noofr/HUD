@@ -1,0 +1,294 @@
+[
+  {
+    "name": "shell_risky_with_suggestion",
+    "payload": {
+      "tool_name": "Bash",
+      "cwd": "/work/app",
+      "tool_input": {
+        "command": "sudo rm -rf node_modules && git push",
+        "description": "Clean and push"
+      },
+      "permission_suggestions": [
+        {
+          "type": "addRules",
+          "rules": [
+            {
+              "toolName": "Bash",
+              "ruleContent": "rm -rf node_modules"
+            }
+          ],
+          "behavior": "allow",
+          "destination": "localSettings"
+        },
+        {
+          "type": "setMode",
+          "mode": "bypassPermissions",
+          "destination": "session"
+        }
+      ]
+    },
+    "card": {
+      "kind": "shell",
+      "title": "Run a command",
+      "fields": [
+        {
+          "label": "Command",
+          "value": "sudo rm -rf node_modules && git push",
+          "mono": true
+        },
+        {
+          "label": "Description",
+          "value": "Clean and push",
+          "mono": false
+        },
+        {
+          "label": "Folder",
+          "value": "/work/app",
+          "mono": true
+        }
+      ],
+      "risks": [
+        "Runs as administrator (sudo)",
+        "Deletes files (rm)",
+        "Pushes to a remote (git push)"
+      ],
+      "diff": null,
+      "always": [
+        {
+          "id": 0,
+          "label": "Always allow Bash(rm -rf node_modules)",
+          "detail": "Saved to this project, just for you (.claude/settings.local.json)"
+        }
+      ]
+    }
+  },
+  {
+    "name": "edit_inside_project",
+    "payload": {
+      "tool_name": "Edit",
+      "cwd": "/work/app",
+      "tool_input": {
+        "file_path": "/work/app/src/a.rs",
+        "old_string": "let x = 1;\nlet y = 2;",
+        "new_string": "let x = 3;"
+      }
+    },
+    "card": {
+      "kind": "edit",
+      "title": "Edit a file",
+      "fields": [
+        {
+          "label": "File",
+          "value": "/work/app/src/a.rs",
+          "mono": true
+        }
+      ],
+      "risks": [],
+      "diff": {
+        "path": "/work/app/src/a.rs",
+        "removed": [
+          "let x = 1;",
+          "let y = 2;"
+        ],
+        "added": [
+          "let x = 3;"
+        ],
+        "more": false
+      },
+      "always": []
+    }
+  },
+  {
+    "name": "write_outside_project",
+    "payload": {
+      "tool_name": "Write",
+      "cwd": "/work/app",
+      "tool_input": {
+        "file_path": "/etc/hosts",
+        "content": "127.0.0.1 a\n"
+      }
+    },
+    "card": {
+      "kind": "edit",
+      "title": "Create or overwrite a file",
+      "fields": [
+        {
+          "label": "File",
+          "value": "/etc/hosts",
+          "mono": true
+        }
+      ],
+      "risks": [
+        "Outside the project folder"
+      ],
+      "diff": {
+        "path": "/etc/hosts",
+        "removed": [],
+        "added": [
+          "127.0.0.1 a",
+          ""
+        ],
+        "more": false
+      },
+      "always": []
+    }
+  },
+  {
+    "name": "web_fetch",
+    "payload": {
+      "tool_name": "WebFetch",
+      "cwd": "/work/app",
+      "tool_input": {
+        "url": "https://docs.rs/serde/latest/serde/",
+        "prompt": "summarise"
+      },
+      "permission_suggestions": [
+        {
+          "type": "addRules",
+          "rules": [
+            {
+              "toolName": "WebFetch",
+              "ruleContent": "domain:docs.rs"
+            }
+          ],
+          "behavior": "allow",
+          "destination": "session"
+        }
+      ]
+    },
+    "card": {
+      "kind": "web",
+      "title": "Open a web page",
+      "fields": [
+        {
+          "label": "Site",
+          "value": "docs.rs",
+          "mono": false
+        },
+        {
+          "label": "Address",
+          "value": "https://docs.rs/serde/latest/serde/",
+          "mono": true
+        }
+      ],
+      "risks": [],
+      "diff": null,
+      "always": [
+        {
+          "id": 0,
+          "label": "Always allow WebFetch(domain:docs.rs)",
+          "detail": "For this session only"
+        }
+      ]
+    }
+  },
+  {
+    "name": "mcp_tool",
+    "payload": {
+      "tool_name": "mcp__github__create_issue",
+      "cwd": "/work/app",
+      "tool_input": {
+        "repo": "me/app",
+        "title": "Bug",
+        "labels": [
+          "bug"
+        ]
+      },
+      "permission_suggestions": [
+        {
+          "type": "addRules",
+          "rules": [
+            {
+              "toolName": "mcp__github__create_issue"
+            }
+          ],
+          "behavior": "allow",
+          "destination": "localSettings"
+        }
+      ]
+    },
+    "card": {
+      "kind": "mcp",
+      "title": "Use a tool from github",
+      "fields": [
+        {
+          "label": "Tool",
+          "value": "create_issue",
+          "mono": true
+        },
+        {
+          "label": "repo",
+          "value": "me/app",
+          "mono": true
+        },
+        {
+          "label": "title",
+          "value": "Bug",
+          "mono": true
+        },
+        {
+          "label": "labels",
+          "value": "[\"bug\"]",
+          "mono": true
+        }
+      ],
+      "risks": [],
+      "diff": null,
+      "always": [
+        {
+          "id": 0,
+          "label": "Always allow mcp__github__create_issue",
+          "detail": "Saved to this project, just for you (.claude/settings.local.json)"
+        }
+      ]
+    }
+  },
+  {
+    "name": "plan",
+    "payload": {
+      "tool_name": "ExitPlanMode",
+      "cwd": "/work/app",
+      "tool_input": {
+        "plan": "1. Do a\n2. Do b"
+      }
+    },
+    "card": {
+      "kind": "plan",
+      "title": "Approve the plan",
+      "fields": [
+        {
+          "label": "Plan",
+          "value": "1. Do a\n2. Do b",
+          "mono": false
+        }
+      ],
+      "risks": [],
+      "diff": null,
+      "always": []
+    }
+  },
+  {
+    "name": "generic",
+    "payload": {
+      "tool_name": "Glob",
+      "cwd": "/work/app",
+      "tool_input": {
+        "pattern": "**/*.rs"
+      }
+    },
+    "card": {
+      "kind": "generic",
+      "title": "Use Glob",
+      "fields": [
+        {
+          "label": "pattern",
+          "value": "**/*.rs",
+          "mono": true
+        }
+      ],
+      "risks": [],
+      "diff": null,
+      "always": []
+    }
+  }
+]

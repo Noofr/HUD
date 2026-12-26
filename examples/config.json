@@ -1,0 +1,59 @@
+{
+  "budgets": {
+    "five_hour": 15000000,
+    "week": 150000000
+  },
+  "ui": {
+    "on_top": false,
+    "bg_opacity": 0.82,
+    "dash_opacity": 0.64,
+    "compact": false,
+    "buddies": true,
+    "effects": true,
+    "view": "widget",
+    "hidden": [],
+    "widget_pos": null,
+    "layout_sync": true,
+    "widget_sections": ["now", "next", "needs", "agents", "usage"]
+  },
+  "sync": {
+    "machine": "studio",
+    "key": "",
+    "peers": [
+      {
+        "name": "laptop",
+        "host": "100.64.0.2",
+        "port": 47822,
+        "ssh": "laptop"
+      }
+    ],
+    "allowed_cidrs": []
+  },
+  "brain": {
+    "folders": ["~/projects"],
+    "status_dir": "~/projects/status"
+  },
+  "permissions": {
+    "cards": [],
+    "risky": []
+  },
+  "launch": {
+    "mode": "terminal",
+    "terminal": "auto",
+    "custom": "",
+    "editor": "vscode"
+  },
+  "modules": {
+    "dir": "~/.hud-app/modules"
+  },
+  "update": {
+    "enabled": true,
+    "check_secs": 3600
+  },
+  "media": {
+    "player": "none"
+  },
+  "usage": {
+    "plan_limits": false
+  }
+}

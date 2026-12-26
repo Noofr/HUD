@@ -1,0 +1,2 @@
+{"type": "assistant", "timestamp": "2026-12-02T23:59:50Z", "message": {"id": "same", "stop_reason": null, "content": [{"type": "text", "text": "a"}], "usage": {"input_tokens": 100, "output_tokens": 10}}, "cwd": "/work/proj"}
+{"type": "assistant", "timestamp": "2026-12-02T23:59:50Z", "message": {"id": "same", "stop_reason": null, "content": [{"type": "text", "text": "a"}], "usage": {"input_tokens": 100, "output_tokens": 10}}, "cwd": "/work/proj"}

@@ -1,0 +1,5 @@
+{"type": "agent-name", "agentName": "Agent Named"}
+{"type": "last-prompt", "lastPrompt": "the last prompt"}
+{"type": "custom-title", "customTitle": "Custom One"}
+{"type": "agent-name", "agentName": "Ignored Later"}
+{"type": "assistant", "timestamp": "2026-12-02T23:59:50Z", "message": {"id": "m1", "stop_reason": "end_turn", "content": [{"type": "text", "text": "x"}], "usage": {"input_tokens": 10, "output_tokens": 5}}, "cwd": "/work/proj"}
