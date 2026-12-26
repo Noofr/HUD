@@ -426,6 +426,8 @@ fn a_transcript_swapped_for_another_file_is_read_afresh() {
     let p = write(dir.path(), "a", "/work/first", "2026-12-02T23:59:50Z");
     let mut tr = Tracker::new(dir.path().to_path_buf(), None);
     tr.poll(support::NOW);
+    // Windows tells the two by when they were made, and files made at once can get the same time.
+    std::thread::sleep(std::time::Duration::from_millis(50));
     // as long as the one before, so its size does not give it away
     let new = dir.path().join("new");
     std::fs::write(&new, waiting_line("/work/other", "2026-12-02T23:59:50Z") + "\n").unwrap();
