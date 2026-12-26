@@ -1,0 +1,18 @@
+[package]
+name = "hud-headless"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "hud-headless"
+path = "src/main.rs"
+
+[dependencies]
+hud-core = { path = "../hud-core" }
+anyhow = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal"] }
+
+[dev-dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde_json = "1"
+tempfile = "3"

@@ -1,0 +1,49 @@
+[package]
+name = "hud-core"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+regex = "1"
+indexmap = { version = "2", features = ["serde"] }
+uuid = { version = "1", features = ["v4"] }
+tokio = { version = "1", features = ["sync", "time", "macros", "rt-multi-thread", "net", "fs"] }
+sysinfo = { version = "0.40.5", default-features = false, features = ["system"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+rand = "0.8"
+constant_time_eq = "0.3"
+dunce = "1"
+percent-encoding = "2"
+async-trait = "0.1"
+futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
+anyhow = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+# Add-ons that come as a zip file; the app's updater uses the same one.
+zip = { version = "9.9", default-features = false, features = ["deflate"] }
+# The wallpaper's brightness (wallpaper.rs): the Mac's wallpaper index, and PNG / JPEG thumbnails only.
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+# Live Brain: file creates, changes and deletes in the projects folders (FSEvents on the Mac, ReadDirectoryChangesW on Windows).
+notify = "8"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+plist = "1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Music players (MPRIS); the app's window library brings it anyway.
+dbus = "0.9"
+
+[target.'cfg(windows)'.dependencies]
+wmi = "0.18"
+windows = { version = "0.61", features = ["Foundation", "Media_Control", "Storage_Streams", "Win32_System_WinRT"] }
+# Names IAsyncOperation for the bounded WinRT waits (the windows crate does not re-export it).
+windows-future = "0.2"
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["test-util", "process", "io-util"] }

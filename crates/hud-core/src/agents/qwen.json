@@ -1,0 +1,31 @@
+{
+  "id": "qwen",
+  "name": "Qwen Code",
+  "command": "qwen",
+  "resume": ["--resume", "{id}"],
+  "hooks": {
+    "file": ".qwen/settings.json",
+    "events": {
+      "PermissionRequest": "ask",
+      "UserPromptSubmit": "working",
+      "PostToolUse": "working",
+      "Notification": "asked",
+      "Stop": "waiting",
+      "StopFailure": "waiting",
+      "SubagentStart": "helper",
+      "SubagentStop": "helper_ended",
+      "SessionEnd": "ended"
+    }
+  },
+  "tools": {
+    "run_shell_command": "Bash",
+    "monitor": "Monitor",
+    "write_file": "Write",
+    "edit": "Edit",
+    "notebook_edit": "NotebookEdit",
+    "web_fetch": "WebFetch",
+    "web_search": "WebSearch",
+    "ask_user_question": "AskUserQuestion",
+    "exit_plan_mode": "ExitPlanMode"
+  }
+}
