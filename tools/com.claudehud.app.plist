@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.claudehud.app</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>__BIN__</string>
+  </array>
+  <key>WorkingDirectory</key><string>__APPDIR__</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <!-- launchd starts apps with a bare PATH; the HUD looks up `claude` and terminals on PATH. -->
+    <key>PATH</key><string>__HOME__/.local/bin:__HOME__/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <!-- Restart on any non-zero exit: the updater quits with 75 to get the new version started
+       (a crash restarts it too). A normal quit exits 0 and stays down. -->
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key><false/>
+  </dict>
+  <key>ProcessType</key><string>Interactive</string>
+  <key>StandardOutPath</key><string>__LOG__</string>
+  <key>StandardErrorPath</key><string>__LOG__</string>
+</dict>
+</plist>
