@@ -1,0 +1,36 @@
+name: Something is broken
+description: Report a bug in HUD
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [macOS, Windows, Linux]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of HUD
+      description: "`hud-app --version` says it. Where the program is: docs/install.md."
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: Agent
+      description: If it is about one, for example Claude Code or Codex.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The last lines of `~/.hud-app/hud.log`. Read them first and take out what is private.
+      render: text
