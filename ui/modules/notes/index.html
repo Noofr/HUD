@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/modules/base.css">
+<style>
+  .note-wrap { display: flex; flex-direction: column; height: 100%; min-height: 0; position: relative; }
+  textarea {
+    flex: 1; width: 100%; min-height: 0; resize: none; border: 0; outline: none;
+    background: transparent; color: var(--t1); font-family: var(--font);
+    font-size: 14px; line-height: 1.45; padding: 2px;
+    user-select: text; -webkit-user-select: text;
+    scrollbar-width: none;
+  }
+  textarea::-webkit-scrollbar { display: none; }
+  textarea::placeholder { color: var(--t3); }
+  textarea.sz-small { font-size: 12px; line-height: 1.4; }
+  textarea.sz-normal { font-size: 14px; line-height: 1.45; }
+  textarea.sz-large { font-size: 17px; line-height: 1.45; }
+  .status { position: absolute; right: 2px; bottom: 0; font-size: 11px; color: var(--accent); pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="note-wrap">
+  <textarea id="pad" maxlength="8000" placeholder="Write a note…"></textarea>
+  <div id="status" class="status" hidden></div>
+</div>
+<script src="/modules/sdk.js"></script>
+<script>
+(() => {
+  const MAX = 8000;
+  const pad = document.getElementById("pad");
+  const statusEl = document.getElementById("status");
+  let opts = { size: "normal" };
+
+  const applySize = () => {
+    const s = opts.size === "small" || opts.size === "large" ? opts.size : "normal";
+    pad.className = "sz-" + s;
+  };
+
+  pad.addEventListener("input", () => {
+    if (pad.value.length > MAX) pad.value = pad.value.slice(0, MAX);
+    statusEl.hidden = true;
+    HUD.store({ text: pad.value });
+  });
+
+  HUD.ready((init) => {
+    opts = { ...opts, ...(init.opts || {}) };
+    applySize();
+    const saved = init.data && typeof init.data.text === "string" ? init.data.text : "";
+    pad.value = saved.slice(0, MAX);
+  });
+
+  HUD.onOpts((next) => {
+    opts = { ...opts, ...(next || {}) };
+    applySize();
+  });
+
+  HUD.onError((err) => {
+    if (err && err.for === "store") {
+      statusEl.textContent = err.error === "too_big" ? "Note too big" : "Could not save";
+      statusEl.hidden = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "id": "need",
+  "name": "Live",
+  "description": "Active Claude sessions and permission prompts.",
+  "version": "1",
+  "kind": "page",
+  "entry": "module.js",
+  "style": "module.css",
+  "data": [
+    "state"
+  ],
+  "min_h": 150,
+  "multiple": false,
+  "options": []
+}

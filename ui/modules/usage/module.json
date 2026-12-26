@@ -1,0 +1,19 @@
+{
+  "id": "usage",
+  "name": "Usage",
+  "description": "Five-hour and weekly token usage against your budgets.",
+  "version": "1",
+  "entry": "index.html",
+  "data": ["state"],
+  "min_h": 72,
+  "multiple": false,
+  "options": [
+    {
+      "key": "mode",
+      "label": "Show",
+      "type": "select",
+      "choices": ["combined", "per machine"],
+      "default": "combined"
+    }
+  ]
+}

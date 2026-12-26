@@ -1,0 +1,18 @@
+{
+  "id": "agents",
+  "name": "Agents",
+  "description": "Subagents currently running across active sessions.",
+  "version": "1",
+  "entry": "index.html",
+  "data": ["state"],
+  "min_h": 96,
+  "multiple": false,
+  "options": [
+    {
+      "key": "idle",
+      "label": "Show sessions without agents",
+      "type": "toggle",
+      "default": false
+    }
+  ]
+}

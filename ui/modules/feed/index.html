@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/modules/base.css">
+<style>
+  .stat { padding: 0 2px; }
+  .rval { flex: none; font-size: 13px; color: var(--t2); max-width: 48%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-height: 84px) {
+    .stat .v { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div id="out" class="body"><div class="empty">Set a URL in this module's options</div></div>
+<script src="/modules/sdk.js"></script>
+<script>
+(() => {
+  const out = document.getElementById("out");
+  let opts = { url: "", path: "", mode: "auto", label: "", unit: "" };
+  let lastFeed = null;
+
+  const pickPath = (root, path) => {
+    const clean = String(path || "").trim();
+    if (!clean) return root;
+    let cur = root;
+    for (const seg of clean.split(".")) {
+      if (cur == null || typeof cur !== "object") return undefined;
+      cur = cur[seg];
+    }
+    return cur;
+  };
+
+  const compactJson = (v) => {
+    try { return JSON.stringify(v); } catch (_) { return String(v); }
+  };
+
+  const renderStat = (val) => {
+    out.style.display = "flex";
+    const text = (typeof val === "object" && val !== null) ? compactJson(val) : String(val);
+    const label = opts.label ? `<div class="l">${HUD.esc(opts.label)}</div>` : "";
+    const unit = opts.unit ? `<small>${HUD.esc(opts.unit)}</small>` : "";
+    out.innerHTML = `<div class="stats"><div class="stat">${label}<div class="v num">${HUD.esc(text)}${unit}</div></div></div>`;
+  };
+
+  const renderList = (arr) => {
+    out.style.display = "";
+    if (!arr.length) {
+      out.innerHTML = '<div class="empty">Empty list</div>';
+      return;
+    }
+    const sliced = arr.slice(0, 100);
+    let html = "";
+    for (const item of sliced) {
+      if (item !== null && typeof item === "object" && !Array.isArray(item)) {
+        const primary = item.title ?? item.name ?? item.label;
+        const secondary = item.value ?? item.status ?? item.subtitle;
+        if (primary !== undefined || secondary !== undefined) {
+          const left = primary !== undefined ? String(primary) : compactJson(item);
+          const right = secondary !== undefined ? String(secondary) : "";
+          html += `<div class="row"><div class="m"><div>${HUD.esc(left)}</div></div>${right ? `<span class="rval num">${HUD.esc(right)}</span>` : ""}</div>`;
+        } else {
+          html += `<div class="row"><div class="m"><div class="mono">${HUD.esc(compactJson(item))}</div></div></div>`;
+        }
+      } else {
+        html += `<div class="row"><div class="m"><div>${HUD.esc(String(item ?? ""))}</div></div></div>`;
+      }
+    }
+    out.innerHTML = html;
+  };
+
+  const renderObject = (obj) => {
+    out.style.display = "";
+    const entries = Object.entries(obj).slice(0, 100);
+    if (!entries.length) {
+      out.innerHTML = '<div class="empty">Empty object</div>';
+      return;
+    }
+    out.innerHTML = entries
+      .map(([k, v]) => {
+        const valStr = (v !== null && typeof v === "object") ? compactJson(v) : String(v ?? "");
+        return `<div class="row"><div class="m"><div>${HUD.esc(k)}</div></div><span class="rval num">${HUD.esc(valStr)}</span></div>`;
+      })
+      .join("");
+  };
+
+  const render = () => {
+    if (!String(opts.url || "").trim()) {
+      out.style.display = "";
+      out.innerHTML = '<div class="empty">Set a URL in this module\'s options</div>';
+      return;
+    }
+    if (!lastFeed) {
+      out.style.display = "";
+      out.innerHTML = '<div class="empty">Loading…</div>';
+      return;
+    }
+    if (lastFeed.ok === false) {
+      out.style.display = "";
+      const msg = lastFeed.error || (lastFeed.status ? `HTTP ${lastFeed.status}` : "Feed unavailable");
+      out.innerHTML = `<div class="empty">${HUD.esc(msg)}</div>`;
+      return;
+    }
+
+    const picked = pickPath(lastFeed.json, opts.path);
+    if (picked === undefined || picked === null) {
+      out.style.display = "";
+      out.innerHTML = '<div class="empty">No matching data</div>';
+      return;
+    }
+
+    const mode = opts.mode || "auto";
+    if (mode === "stat") {
+      renderStat(picked);
+    } else if (mode === "list") {
+      if (Array.isArray(picked)) renderList(picked);
+      else if (typeof picked === "object") renderObject(picked);
+      else renderList([picked]);
+    } else {
+      if (Array.isArray(picked)) renderList(picked);
+      else if (typeof picked === "object") renderObject(picked);
+      else renderStat(picked);
+    }
+  };
+
+  HUD.ready((init) => {
+    opts = { ...opts, ...(init.opts || {}) };
+    render();
+    HUD.on("feed", (val) => {
+      lastFeed = val || null;
+      render();
+    });
+  });
+
+  HUD.onOpts((next) => {
+    opts = { ...opts, ...(next || {}) };
+    render();
+  });
+})();
+</script>
+</body>
+</html>

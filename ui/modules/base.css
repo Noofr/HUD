@@ -1,0 +1,20 @@
+/* The house look for frame modules. The dashboard draws the glass and the title; a module draws only its body.
+   Colours arrive from the dashboard (HUD.ready sets them as CSS variables); these are the fallbacks. */
+:root { --t1: #F3F1ED; --t2: rgba(243,241,237,.90); --t3: rgba(243,241,237,.85); --accent: #E07F5F; --line: rgba(255,255,255,.075); --fill: rgba(255,255,255,.07);
+  --font: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", sans-serif; --mono: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: transparent; color: var(--t1); font: 14px/1.4 var(--font); overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-font-smoothing: antialiased; }
+body { display: flex; flex-direction: column; min-height: 0; }
+.body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; } .body::-webkit-scrollbar { display: none; }
+.num { font-variant-numeric: tabular-nums; } .mono { font-family: var(--mono); font-size: 12.5px; }
+.empty { color: var(--t3); padding: 6px 2px; }
+.row { display: flex; align-items: center; gap: 10px; padding: 7px 2px; border-bottom: 1px solid var(--line); min-width: 0; } .row:last-child { border-bottom: 0; }
+.row .m { flex: 1; min-width: 0; } .row .m div, .row .m small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .row small, .dim { color: var(--t3); font-size: 12px; }
+.stats { display: flex; flex: 1; min-height: 0; align-items: center; }
+.stat { flex: 1; min-width: 0; padding: 0 14px; } .stat + .stat { border-left: 1px solid var(--line); }
+.stat .l, .stat .s { font-size: 12px; color: var(--t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat .v { font-size: 28px; font-weight: 300; letter-spacing: -.5px; line-height: 1.2; white-space: nowrap; } .stat .v small { font-size: 13px; color: var(--t3); font-weight: 400; margin-left: 2px; }
+.meter { height: 3px; border-radius: 2px; background: var(--fill); margin: 6px 0; overflow: hidden; } .meter i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--t3); flex: none; } .dot.on { background: #8FD6A4; } .dot.warn { background: var(--accent); }
+.chip { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--t2); background: var(--fill); border-radius: 999px; padding: 3px 7px; flex: none; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

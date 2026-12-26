@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/modules/base.css">
+<style>
+  .right { flex: none; text-align: right; font-size: 12px; color: var(--t2); white-space: nowrap; }
+  .err { color: var(--t3); font-size: 12px; }
+  .self { margin-left: 6px; font-size: 10px; color: var(--t3); text-transform: uppercase; letter-spacing: .05em; }
+  @media (max-height: 84px) {
+    .row { padding: 4px 2px; }
+  }
+</style>
+</head>
+<body>
+<div id="out" class="body"><div class="empty">Waiting for machines…</div></div>
+<script src="/modules/sdk.js"></script>
+<script>
+(() => {
+  const out = document.getElementById("out");
+
+  const fmtTok = (n) => {
+    const v = Math.max(0, Number(n) || 0);
+    if (v >= 1e9) return (v / 1e9).toFixed(1) + "B";
+    if (v >= 1e6) return (v / 1e6).toFixed(1) + "M";
+    if (v >= 1e3) return (v / 1e3).toFixed(0) + "k";
+    return String(Math.round(v));
+  };
+
+  const render = (state) => {
+    if (!state) return;
+    const selfName = state.machine || "This machine";
+    const sessions = Array.isArray(state.sessions) ? state.sessions : [];
+    const byM = state.usage_by_machine || {};
+    const cap5 = Number(state.budgets && state.budgets.five_hour) || 0;
+    const counts = Object.create(null);
+    for (const s of sessions) {
+      if (!s) continue;
+      const m = s.machine || selfName;
+      counts[m] = (counts[m] || 0) + 1;
+    }
+
+    const list = [{ name: selfName, online: true, error: null, self: true }];
+    const peers = Array.isArray(state.peers) ? state.peers : [];
+    for (const p of peers) {
+      if (!p || !p.name || p.name === selfName) continue;
+      list.push({ name: p.name, online: !!p.online, error: p.error || "", self: false });
+    }
+
+    let html = "";
+    for (const m of list) {
+      const n = counts[m.name] || 0;
+      const sessLabel = n === 1 ? "1 session" : `${n} sessions`;
+      const u = byM[m.name] || (m.self ? state.usage : null);
+      const w5 = u && u.five_hour ? Math.max(0, Number(u.five_hour.weighted) || 0) : null;
+      let usageText = "";
+      if (w5 !== null) {
+        usageText = cap5 > 0 ? `${Math.round(Math.min(100, (w5 / cap5) * 100))}%` : fmtTok(w5);
+      }
+      html += `<div class="row">
+        <span class="dot${m.online ? " on" : ""}"></span>
+        <div class="m">
+          <div>${HUD.esc(m.name)}${m.self ? '<span class="self">here</span>' : ""}</div>
+          <small>${HUD.esc(sessLabel)}${m.error ? ` · <span class="err">${HUD.esc(m.error)}</span>` : ""}</small>
+        </div>
+        ${usageText ? `<span class="right num">${HUD.esc(usageText)}</span>` : ""}
+      </div>`;
+    }
+    out.innerHTML = html || '<div class="empty">No machines</div>';
+  };
+
+  HUD.ready(() => {
+    HUD.on("state", render);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script src="host.js"></script>
+<meta charset="utf-8">
+<script src="/no-menu.js"></script>
+<script src="/quiet-dom.js"></script>
+<title>HUD</title>
+<style>
+  :root {
+    --accent: #D97757;
+    --accent-soft: rgba(217, 119, 87, .18);
+    --text: #ECE9E4;
+    --muted: #C4BFB7;
+    --faint: #A9A49C;
+    --bg: .82;                                   /* panel background opacity, set from settings */
+    --card: rgba(22, 22, 27, .78);
+    --line: rgba(255, 255, 255, .08);
+    --ok: #7FB685;
+    --warn: #E8B35A;
+    --bad: #D96B6B;
+    --gutter: 24px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: transparent; color: var(--text); overflow: hidden; height: 100%;
+    font: 12.5px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; -webkit-user-select: none; user-select: none; }
+  ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-thumb { background: #ffffff18; border-radius: 3px; }
+
+  #panel, #pad { position: absolute; inset: var(--gutter); border-radius: 18px; overflow: hidden;
+    background: rgba(11, 11, 14, var(--bg)); border: 1px solid var(--line); }
+  #panel { display: flex; flex-direction: column; }
+  #pad { display: none; cursor: pointer; border-radius: 16px; touch-action: none; }
+  body.compact #panel { display: none; }
+  body.compact #pad { display: grid; place-items: center; }
+  #pad .label { font-weight: 600; font-size: 13px; color: var(--muted); }
+  #pad .label b { display: block; text-align: center; font-size: 22px; color: var(--text); line-height: 1.1; }
+
+  header { display: flex; align-items: center; gap: 6px; padding: 14px 12px 8px 16px; touch-action: none; }
+  header .who { flex: 1; min-width: 0; }
+  header .name { font-weight: 600; font-size: 15px; letter-spacing: .2px; display: flex; align-items: center; gap: 8px; }
+  header .status { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge { min-width: 18px; height: 18px; border-radius: 9px; padding: 0 5px; background: var(--warn); color: #1a1205;
+    font-weight: 700; font-size: 11px; line-height: 18px; text-align: center; display: none; }
+  .iconbtn { width: 26px; height: 26px; border-radius: 8px; border: 0; background: transparent; color: var(--muted);
+    cursor: pointer; font-size: 14px; line-height: 26px; display: grid; place-items: center; }
+  .iconbtn:hover { background: #ffffff14; color: var(--text); }
+  .iconbtn.on { color: var(--accent); background: var(--accent-soft); }
+  .iconbtn svg { width: 15px; height: 15px; }
+
+  main { flex: 1; overflow-y: auto; padding: 0 12px 12px; }
+  section { margin-top: 12px; }
+  h2 { font-size: 10.5px; font-weight: 600; letter-spacing: 1.1px; text-transform: uppercase; color: var(--muted);
+    margin: 0 4px 6px; display: flex; justify-content: space-between; text-shadow: 0 1px 3px #000; }
+  h2 .count { color: var(--faint); min-width: 0; margin-left: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 11px; padding: 9px 11px; margin-bottom: 6px; }
+  .row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .grow { flex: 1; min-width: 0; }
+  .ellip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub { color: var(--muted); font-size: 11.5px; }
+  .mono { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; }
+  .empty { color: var(--faint); padding: 2px 4px 0; font-style: italic; text-shadow: 0 1px 3px #000; }
+
+  .mtag { font-size: 9.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; padding: 1px 5px;
+    border-radius: 5px; background: #ffffff14; color: #c9c3bb; flex: none; max-width: 88px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill { font-size: 10.5px; padding: 1px 7px; border-radius: 99px; flex: none; }
+  .pill.working { background: var(--accent-soft); color: var(--accent); }
+  .pill.waiting { background: rgba(232, 179, 90, .15); color: var(--warn); }
+  .pill.idle { background: #ffffff0d; color: var(--muted); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--faint); }
+  .dot.in_progress { background: var(--accent); box-shadow: 0 0 6px var(--accent); animation: blip 1.6s infinite; }
+  @keyframes blip { 50% { opacity: .35; } }
+  .dot.in_progress { animation-play-state: paused; } body:hover .dot.in_progress { animation-play-state: running; }   /* a running CSS loop recomposites the whole see-through window every frame */
+  .progress { height: 3px; background: #ffffff10; border-radius: 2px; margin-top: 7px; overflow: hidden; }
+  .progress > i { display: block; height: 100%; background: var(--accent); border-radius: 2px; transition: width .4s; }
+
+  .perm { border-color: rgba(232, 179, 90, .45); background: rgba(40, 32, 18, .85); animation: arrive .35s ease-out; }
+  @keyframes arrive { from { transform: translateY(-6px); opacity: 0; } }
+  .perm .tool { font-weight: 600; color: var(--warn); }
+  .perm pre { margin-top: 6px; white-space: pre-wrap; word-break: break-all; max-height: 92px; overflow-y: auto;
+    background: #00000066; border-radius: 7px; padding: 6px 8px; color: #d8d3cc; -webkit-user-select: text; user-select: text; }
+  .perm .btns { display: flex; gap: 6px; margin-top: 8px; }
+  .perm button { flex: 1; border: 0; border-radius: 8px; padding: 6px 0; font: inherit; font-weight: 600; cursor: pointer; }
+  .allow { background: var(--ok); color: #0c1a0e; } .allow:hover { filter: brightness(1.12); }
+  .deny { background: #ffffff14; color: var(--text); } .deny:hover { background: rgba(217, 107, 107, .35); }
+  /* AskUserQuestion: its own answers as buttons */
+  .perm .pq { margin-top: 7px; }
+  .perm .pq-q { color: #e8e3dc; margin-bottom: 5px; -webkit-user-select: text; user-select: text; }
+  .perm .pq-h { font-size: 9.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--warn); margin-right: 6px; }
+  .perm .pq-m { color: var(--faint); font-size: 10.5px; }
+  .perm .pq-opts { display: flex; flex-wrap: wrap; gap: 5px; }
+  .perm .pq-opt { flex: 0 1 auto; padding: 5px 10px; background: #ffffff14; color: var(--text); font-weight: 500; text-align: left; }
+  .perm .pq-opt:hover { background: #ffffff24; }
+  .perm .pq-opt.on { background: var(--warn); color: #1d1406; font-weight: 600; }
+  .perm .pq-opt small { display: block; margin-top: 1px; font-size: 11px; font-weight: 400; opacity: .75; }
+  .perm .pq-act { display: flex; align-items: center; gap: 6px; margin-top: 9px; }
+  .perm .pq-term { flex: 1; background: none; color: var(--muted); font-weight: 400; text-align: left; padding: 6px 2px; }
+  .perm .pq-term:hover { color: var(--text); }
+  .perm .pq-send { flex: 0 0 96px; background: var(--ok); color: #0c1a0e; }
+  .perm .pq-send:disabled { opacity: .35; cursor: default; }
+  .perm .pq-note { margin-top: 8px; color: var(--warn); font-size: 11.5px; }
+  /* Kind-specific permission cards (ui/perm-card.js) */
+  .perm .pc { margin-top: 5px; min-width: 0; overflow: hidden; }
+  .perm .pc-meta { margin-bottom: 4px; }
+  .perm .pc-title { font-weight: 600; color: var(--warn); font-size: 13px; line-height: 1.3; }
+  .perm .pc-risks { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .perm .pc-risk { font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 99px;
+    background: rgba(232, 179, 90, .18); border: 1px solid rgba(232, 179, 90, .42); color: var(--warn); }
+  .perm .pc-fields { margin-top: 7px; display: grid; gap: 6px; min-width: 0; }
+  .perm .pc-field { min-width: 0; }
+  .perm .pc-k { font-size: 10px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+  .perm .pc-v { color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; -webkit-user-select: text; user-select: text; }
+  .perm .pc-v.mono { background: #00000066; border-radius: 7px; padding: 6px 8px; color: #d8d3cc; max-height: 110px; overflow-y: auto; }
+  .perm .pc-plan-text { background: #00000055; border-radius: 7px; padding: 7px 9px; color: #e2ddd6; font-size: 11.5px; line-height: 1.45; max-height: 240px; overflow-y: auto; }
+  .perm .pc-diff { margin-top: 7px; background: #00000066; border-radius: 7px; padding: 6px 8px; max-height: 140px; overflow-y: auto; -webkit-user-select: text; user-select: text; }
+  .perm .pc-diff > div { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; padding: 1px 4px; border-radius: 4px; }
+  .perm .pc-del { background: rgba(217, 107, 107, .14); color: #f09595; min-height: 1.35em; }
+  .perm .pc-add { background: rgba(127, 182, 133, .14); color: #9dd4a3; min-height: 1.35em; }
+  .perm .pc-sign { display: inline-block; width: 12px; opacity: .85; -webkit-user-select: none; user-select: none; }
+  .perm .pc-more { color: var(--faint); font-style: italic; padding-top: 3px; }
+  .perm .pc-note { margin-top: 7px; color: var(--warn); font-size: 11.5px; }
+  .perm .pc-btns { display: flex; gap: 6px; margin-top: 8px; }
+  .perm .pc-allow { background: var(--ok); color: #0c1a0e; }
+  .perm .pc-allow:hover { filter: brightness(1.12); }
+  .perm .pc-deny { background: #ffffff14; color: var(--text); }
+  .perm .pc-deny:hover { background: rgba(217, 107, 107, .35); }
+  .perm .pc-always { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+  .perm .pc-always-btn { flex: none; width: 100%; padding: 6px 9px; text-align: left; background: #ffffff10; border: 1px solid var(--line);
+    color: var(--text); font-weight: 500; display: flex; flex-direction: column; gap: 2px; white-space: normal; overflow-wrap: anywhere; }
+  .perm .pc-always-btn:hover { background: #ffffff1c; }
+  .perm .pc-al-lbl { font-weight: 600; font-size: 11.5px; color: var(--text); }
+  .perm .pc-al-det { font-size: 10.5px; font-weight: 400; color: var(--muted); }
+  .perm .pc-reason-bar { margin-top: 5px; display: flex; justify-content: flex-end; }
+  .perm .pc-reason-toggle { flex: none; background: none; color: var(--muted); font-weight: 400; font-size: 11px; padding: 2px 4px; text-align: right; }
+  .perm .pc-reason-toggle:hover { color: var(--text); }
+  .perm .pc-reason-box { margin-top: 5px; }
+  .perm .pc-reason-box[hidden] { display: none; }
+  .perm .pc-reason-in { width: 100%; resize: vertical; min-height: 44px; max-height: 110px; border-radius: 7px; border: 1px solid var(--line);
+    background: #00000066; color: var(--text); font: inherit; font-size: 11.5px; padding: 6px 8px; outline: none; -webkit-user-select: text; user-select: text; }
+  .perm .pc-reason-in:focus { border-color: rgba(232, 179, 90, .55); }
+  .perm .pc-reason-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 5px; }
+  .perm .pc-reason-cnt { color: var(--faint); font-size: 10.5px; }
+  .perm .pc-deny-send { flex: none; padding: 5px 12px; background: rgba(217, 107, 107, .28); color: var(--text); font-size: 11.5px; }
+  .perm .pc-deny-send:hover { background: rgba(217, 107, 107, .45); }
+  .timer { height: 2px; background: #ffffff10; margin-top: 8px; border-radius: 1px; overflow: hidden; }
+  .timer > i { display: block; height: 100%; background: var(--warn); }
+
+  .meter { margin-bottom: 9px; }
+  .meter .lab { flex: none; }
+  .meter .split { flex: 1; min-width: 0; display: flex; justify-content: flex-end; white-space: pre; }   /* the machines give way, the percentage stays */
+  .meter .mono { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 8px; margin-top: 3px; }
+  .meter .bar { height: 6px; background: #ffffff0f; border-radius: 3px; overflow: hidden; margin-top: 4px; }
+  .meter .bar > i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width .6s; }
+  .meter .bar > i.hot { background: var(--bad); }
+  .est { color: var(--faint); font-size: 10.5px; margin: 0 4px; text-shadow: 0 1px 3px #000; }
+
+  /* settings */
+  #settings { display: none; margin: 0 12px 4px; max-height: calc(100% - 88px); overflow-y: auto; flex: 0 1 auto; }
+  body.show-settings #settings { display: block; }
+  .set { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+  .set[hidden], .set-err[hidden] { display: none; }
+  .set label { flex: 1; }
+  .set .hint { color: var(--faint); font-size: 11px; }
+  .set-group { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+  .secs { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; } .sec-chip { border: 1px solid var(--line); background: none; color: var(--muted); border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; } .sec-chip.on { color: var(--text); background: rgba(255,255,255,.1); }
+  .set-head { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .set-group .hint { font-size: 12px; }
+  .set select, .set .set-in { width: 155px; flex: none; background: #18181e; color: var(--text); border: 1px solid var(--line);
+    border-radius: 7px; padding: 4px 8px; font: inherit; font-size: 12px; outline: none; color-scheme: dark; }
+  .set .set-in { -webkit-user-select: text; user-select: text; }
+  .set .set-in::placeholder { color: var(--faint); }
+  .set select:focus, .set .set-in:focus { border-color: var(--accent); }
+  .set select option { background: #18181e; color: var(--text); }
+  .set-err { margin-top: 6px; color: var(--bad); font-size: 12px; line-height: 1.35; }
+  .switch { width: 34px; height: 19px; border-radius: 10px; background: #ffffff1c; position: relative; cursor: pointer; flex: none; transition: background .2s; }
+  .switch::after { content: ""; position: absolute; left: 2px; top: 2px; width: 15px; height: 15px; border-radius: 50%; background: #cfcac3; transition: transform .2s; }
+  .switch.on { background: var(--accent); } .switch.on::after { transform: translateX(15px); background: #fff; }
+  input[type=range] { -webkit-appearance: none; width: 130px; height: 4px; border-radius: 2px; background: #ffffff22; outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); cursor: pointer; }
+
+  /* ---- visual effects: music background, frosted cards, liquid logo ---- */
+  #fx { position: absolute; left: var(--gutter); top: var(--gutter); width: calc(100% - 2 * var(--gutter));
+    height: calc(100% - 2 * var(--gutter)); border-radius: 18px; overflow: hidden; display: none; background: rgba(0, 0, 0, var(--bg)); }
+  #fx > div { position: absolute; inset: 0; opacity: calc(.4 * var(--glow, 0)); }   /* same strength as inside the dashboard's modules */
+  #fx::after { content: ""; position: absolute; inset: 0; background: rgba(7, 7, 10, calc(var(--bg) * .64)); }
+  body.fx #fx { display: block; }
+  body.compact #fx { border-radius: 16px; }
+  body.fx #panel, body.fx #pad { background: transparent; }
+  body.fx .card { background: rgba(10, 10, 14, .22); border-color: rgba(255, 255, 255, .12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 1px rgba(0, 0, 0, .35),
+                inset 0 0 18px rgba(255, 255, 255, .03), 0 6px 18px rgba(0, 0, 0, .28); }
+  body.fx .perm { background: rgba(48, 34, 10, .5); }
+  body.fx h2, body.fx header .status { text-shadow: 0 1px 4px rgba(0, 0, 0, .8); }
+  #logo { width: 40px; height: 40px; flex: none; display: none; margin-right: 4px; -webkit-mask: url(/logo.svg) center / contain no-repeat; mask: url(/logo.svg) center / contain no-repeat; background: #5FC4B3; }
+  body.fx #logo { display: block; }
+
+  /* the buddies live on a canvas over everything but never take clicks */
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+  body.resting *, body.resting *::before, body.resting *::after { animation-play-state: paused !important; }
+  .switch:focus-visible, .iconbtn:focus-visible, .sec-chip:focus-visible, button:focus-visible, input[type=range]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { *, *::after, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="fx"></div>
+<div id="panel">
+  <header>
+    <div id="logo"></div>
+    <div class="who">
+      <div class="name">HUD <span class="badge" id="badge"></span></div>
+      <div class="status" id="status">Starting up…</div>
+    </div>
+    <button class="iconbtn" id="dash" title="Open the dashboard" aria-label="Open the dashboard" style="display:none">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 2h5v7H2zM9 2h5v4H9zM9 8h5v6H9zM2 11h5v3H2z"/></svg>
+    </button>
+    <button class="iconbtn" id="pin" title="Always on top" aria-label="Always on top">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M9.8 1.3a.8.8 0 0 1 1.1 0l3.8 3.8a.8.8 0 0 1 0 1.1l-1.1.5-2.3 2.3.3 2.9a.8.8 0 0 1-1.3.6L7.4 9.6 3.2 13.8a.6.6 0 0 1-.9-.9l4.2-4.2L3.6 5.8a.8.8 0 0 1 .6-1.3l2.9.3 2.3-2.3.4-1.2z"/></svg>
+    </button>
+    <button class="iconbtn" id="gear" title="Settings" aria-label="Settings">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 5.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6zm6.3 3.6-1.3.8a5 5 0 0 1-.4 1l.4 1.5-1.2 1.2-1.5-.4a5 5 0 0 1-1 .4L8.5 14.6h-1.7l-.8-1.3a5 5 0 0 1-1-.4l-1.5.4-1.2-1.2.4-1.5a5 5 0 0 1-.4-1L1 8.8V7.2l1.3-.8a5 5 0 0 1 .4-1l-.4-1.5 1.2-1.2 1.5.4a5 5 0 0 1 1-.4L6.8 1.4h1.7l.8 1.3a5 5 0 0 1 1 .4l1.5-.4 1.2 1.2-.4 1.5a5 5 0 0 1 .4 1l1.3.8z"/></svg>
+    </button>
+    <button class="iconbtn" id="collapse" title="Collapse" aria-label="Collapse">–</button>
+    <button class="iconbtn" id="close" title="Quit HUD" aria-label="Quit HUD">×</button>
+  </header>
+  <div id="settings" class="card">
+    <div class="set"><label>Always on top<div class="hint">Off: sits on the desktop behind your windows</div></label><div class="switch" id="s-ontop" role="switch" aria-checked="false" aria-label="Always on top" tabindex="0"></div></div>
+    <div class="set"><label>Background<div class="hint">Clear ↔ solid</div></label><input type="range" id="s-bg" min="0" max="100" aria-label="Background opacity"></div>
+    <div class="set"><label>Crew<div class="hint">The little caretakers on the edges</div></label><div class="switch" id="s-buddies" role="switch" aria-checked="true" aria-label="Crew" tabindex="0"></div></div>
+    <div class="set"><label>Visual effects<div class="hint">Music background, frosted cards, liquid logo</div></label><div class="switch" id="s-fx" role="switch" aria-checked="true" aria-label="Visual effects" tabindex="0"></div></div>
+    <div class="set"><label for="s-bg-style">Background style<div class="hint">Animated look while music plays</div></label><select id="s-bg-style"></select></div>
+    <div class="set-group"><div class="set-head">Sections</div><div class="hint" style="color:var(--muted);font-size:12px">Shown in the order you turn them on. Permission requests always come first.</div><div class="secs" id="s-secs"></div></div>
+    <div class="set-group" id="s-launch">
+      <div class="set-head">Continue sessions from other machines</div>
+      <div class="set"><label for="l-mode">Open in</label><select id="l-mode"></select></div>
+      <div class="set" id="l-term-row"><label for="l-term">Terminal</label><select id="l-term"></select></div>
+      <div class="set" id="l-custom-row" hidden><label for="l-custom">Command</label><input type="text" id="l-custom" class="set-in" placeholder="my-term -e {cmd}" spellcheck="false"></div>
+      <div class="set" id="l-editor-row" hidden><label for="l-editor">Editor</label><select id="l-editor"></select></div>
+      <div id="l-peers"></div>
+      <div class="set-err" id="l-err" hidden></div>
+    </div>
+  </div>
+  <main id="main"></main>
+</div>
+<div id="pad" title="Expand"><div class="label" id="padlabel"></div></div>
+<canvas id="stage"></canvas>
+
+<script>
+const TOKEN = location.hash.slice(1);
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const settings = { on_top: false, bg_opacity: 0.82, compact: false, buddies: true, effects: true, background: "mesh" };
+let lastPermIds = "", latest = null;
+/* picked answers per request ("machine:id"), kept across redraws; requests sent to the terminal from here */
+const permSel = new Map(), permGone = new Set(), permNote = new Map(), permReason = new Map();   // permNote: a line under the questions (a refused Send)
+const permKey = (p) => `${p.machine}:${p.id}`;
+const permOpts = (p) => ({ truncated: !!p.truncated, note: permNote.get(permKey(p)) || "" });
+
+/* ================= settings ================= */
+const pyApi = () => window.pywebview?.api;
+const SECTIONS = { now: "Now", next: "Up next", needs: "Needs you", agents: "Agents", usage: "Usage" };
+const sections = () => (Array.isArray(settings.widget_sections) ? settings.widget_sections.filter((k) => SECTIONS[k]) : Object.keys(SECTIONS));
+function applySettings() {
+  document.documentElement.style.setProperty("--bg", settings.bg_opacity);
+  document.body.classList.toggle("compact", settings.compact);
+  $("#pin").classList.toggle("on", settings.on_top);
+  $("#s-ontop").classList.toggle("on", settings.on_top);
+  $("#s-ontop").setAttribute("aria-checked", String(!!settings.on_top));
+  $("#s-buddies").classList.toggle("on", settings.buddies);
+  $("#s-buddies").setAttribute("aria-checked", String(!!settings.buddies));
+  $("#s-secs").innerHTML = [...sections(), ...Object.keys(SECTIONS).filter((k) => !sections().includes(k))].map((k) => `<button type="button" class="sec-chip${sections().includes(k) ? " on" : ""}" data-sec="${k}" aria-pressed="${sections().includes(k)}">${SECTIONS[k]}</button>`).join("");
+  $("#s-fx").classList.toggle("on", settings.effects);
+  $("#s-fx").setAttribute("aria-checked", String(!!settings.effects));
+  document.body.classList.toggle("fx", settings.effects);
+  $("#s-bg").value = Math.round(settings.bg_opacity * 100);
+  window.hudWidgetBg?.(settings.background);
+}
+let saveTimer, settingsWatch = null, pendingSave = {};
+function saveSettings(changes, immediate) {
+  settingsWatch?.editing();
+  Object.assign(settings, changes);
+  Object.assign(pendingSave, changes);
+  applySettings();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { const batch = pendingSave; pendingSave = {}; pyApi()?.save_settings(batch); }, immediate ? 0 : 250);
+}
+$("#settings").addEventListener("keydown", (e) => {
+  const sw = e.target.closest(".switch");
+  if (!sw || (e.key !== " " && e.key !== "Enter")) return;
+  e.preventDefault();
+  sw.click();
+});
+window.addEventListener("pywebviewready", async () => {
+  const s = await pyApi().get_settings();
+  Object.assign(settings, s);
+  applySettings();
+  resizeStage();
+});
+$("#pin").onclick = () => saveSettings({ on_top: !settings.on_top }, true);
+$("#s-ontop").onclick = () => saveSettings({ on_top: !settings.on_top }, true);
+$("#s-secs").onclick = (e) => { const k = e.target.dataset && e.target.dataset.sec; if (!k) return; const cur = sections(); saveSettings({ widget_sections: cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k] }, true); if (lastState) render(lastState); };
+$("#s-buddies").onclick = () => { saveSettings({ buddies: !settings.buddies }, true); placeCrew(); };
+$("#s-fx").onclick = () => saveSettings({ effects: !settings.effects }, true);
+$("#s-bg-style").onchange = (e) => saveSettings({ background: e.target.value }, true);
+$("#s-bg").oninput = (e) => saveSettings({ bg_opacity: e.target.value / 100 });
+$("#gear").onclick = () => {
+  const open = document.body.classList.toggle("show-settings");
+  $("#gear").classList.toggle("on", open);
+  if (open) window.hudLoadLaunch?.();
+};
+$("#collapse").onclick = () => saveSettings({ compact: true }, true);
+$("#pad").onclick = () => { if (!padDragged()) saveSettings({ compact: false }, true); };
+$("#close").onclick = () => pyApi()?.quit();
+
+/* ================= drag the header (or the compact pad) to move the widget ================= */
+// screenX/Y stay steady while the shell moves this frame; the shell clamps and Rust saves the spot on "end".
+// Returns whether the last press on `hdr` became a drag, so a click handler can ignore it.
+function draggable(hdr) {
+  let d = null, frame = 0, dragged = false, seq = 0;
+  const send = (phase) => { if (!d) return; try { pyApi()?.drag_widget?.(phase, d.dx, d.dy, d.n)?.catch?.(() => {}); } catch (e) {} };
+  hdr.addEventListener("pointerdown", (e) => {
+    dragged = false;
+    if (e.button !== 0 || e.target.closest("button")) return;
+    d = { n: ++seq, id: e.pointerId, sx: e.screenX, sy: e.screenY, dx: 0, dy: 0, moving: false };
+    try { hdr.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  hdr.addEventListener("pointermove", (e) => {
+    if (!d || e.pointerId !== d.id) return;
+    d.dx = e.screenX - d.sx; d.dy = e.screenY - d.sy;
+    if (!d.moving && Math.hypot(d.dx, d.dy) <= 4) return;
+    d.moving = true;
+    if (!frame) frame = requestAnimationFrame(() => { frame = 0; send("move"); });
+  });
+  const finish = (e) => {
+    if (!d || e.pointerId !== d.id) return;
+    if (frame) { cancelAnimationFrame(frame); frame = 0; }
+    if (d.moving) { send("end"); dragged = true; }   // a pointer-up without a drag is a normal click
+    d = null;
+    try { hdr.releasePointerCapture(e.pointerId); } catch (err) {}
+  };
+  hdr.addEventListener("pointerup", finish);
+  hdr.addEventListener("pointercancel", finish);
+  hdr.addEventListener("lostpointercapture", finish);   // Win+D / Alt+Tab mid-drag: still end it, so the spot is saved and the region shrinks back
+  return () => { const was = dragged; dragged = false; return was; };
+}
+draggable($("header"));
+const padDragged = draggable($("#pad"));
+
+/* ================= dashboard ================= */
+// the dashboard is its own window; this one fades out while the dashboard's modules fly out of it, and back in as they fold
+window.addEventListener("pywebviewready", async () => { try { if (await pyApi().has_dashboard()) $("#dash").style.display = ""; } catch (e) {} });
+$("#dash").onclick = () => pyApi()?.open_dashboard();
+let faded = false, covered = false, resting = false;
+let heardMusic = null, lastMusic = null, widgetGate = null, crewWakeFn = null;
+function syncRest() {
+  const next = faded || covered || document.hidden;
+  if (next === resting) return;
+  resting = next;
+  document.body.classList.toggle("resting", resting);
+  widgetGate?.paused(faded);   // covered: the background only holds still, so nothing flashes when it shows again
+  wantLine();
+  if (!resting) crewWakeFn?.();
+}
+window.hudCovered = (on) => { covered = !!on; syncRest(); };
+document.addEventListener("visibilitychange", () => syncRest());
+window.hudFade = (on) => {
+  faded = !on;
+  document.body.classList.toggle("faded", faded);
+  syncRest();
+  if (on) pyApi()?.get_settings().then((s) => { Object.assign(settings, s); applySettings(); placeCrew(); }).catch(() => {});
+  const opts = { duration: on ? 460 : 300, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" };
+  document.body.getAnimations().forEach((a) => a.cancel());
+  document.body.animate(on ? [{ opacity: 0, transform: "scale(.94)" }, { opacity: 1, transform: "none" }] : [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.94)" }],
+    { ...opts, transformOrigin: "top right" });
+};
+document.body.style.transformOrigin = "top right";
+applySettings();
+
+/* ================= data panel ================= */
+const fmtTok = (n) => n >= 1e9 ? (n / 1e9).toFixed(1) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(0) + "k" : String(Math.round(n));
+const ago = (ts, now) => { const s = Math.max(0, now - ts); return s < 60 ? `${s | 0}s` : s < 3600 ? `${(s / 60) | 0}m` : `${(s / 3600) | 0}h`; };
+const resetIn = (iso) => { const s = (Date.parse(iso) - Date.now()) / 1000; return !(s > 0) ? "" : "resets in " + (s < 3600 ? `${Math.ceil(s / 60)}m` : s < 86400 ? `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m` : `${Math.floor(s / 86400)}d ${Math.floor((s % 86400) / 3600)}h`); };
+const phaseLabel = { working: "working", waiting: "your turn", idle: "idle" };
+
+function updateAgo(main, now) {
+  for (const el of main.querySelectorAll("[data-ago]")) {
+    const t = ago(+el.dataset.ago, now), fmt = el.dataset.agoFmt;
+    el.textContent = fmt === "ago" ? `${t} ago` : fmt === "active" ? `active ${t} ago` : t;
+  }
+  for (const el of main.querySelectorAll("[data-timer]")) {
+    const left = Math.max(0, 110 - (now - +el.dataset.timer));
+    el.style.width = `${(left / 110) * 100}%`;
+  }
+  for (const el of main.querySelectorAll("[data-reset]")) {
+    el.textContent = resetIn(el.dataset.reset);
+  }
+}
+
+/** The line under the name. It has room for about 20 letters; the pointer shows all of a longer one. */
+function say(text) { const line = $("#status"); line.textContent = line.title = text; }
+
+function moodOf(state) {
+  if (state.permissions.length) return "attention";
+  if (state.sessions.some((s) => s.phase === "working")) return "working";
+  return state.sessions.length ? "idle" : "asleep";
+}
+
+let lastState = null, lastMainSig = "", steady = null, pressed = 0, missed = -Infinity;   // steady: which requests have stood still long enough to be answered; pressed: when a button went down; missed: when an answer came too late
+function render(state) {
+  lastState = state;
+  const { sessions, permissions: perms, budgets, now } = state;
+  const peers = state.peers || [], multi = peers.length > 0;
+  const A = window.hudAgents;
+  const multiAgent = A ? A.several(state) : false;
+  const agentName = (r) => A ? A.nameOf(r) : (r && r.agent_name) || "Claude";
+  const tag = (m) => multi ? `<span class="mtag" title="${esc(m)}">${esc(m)}</span>` : "";
+  const offline = peers.filter((p) => !p.online).map((p) => p.name);
+  const working = sessions.filter((s) => s.phase === "working").length;
+  const waiting = sessions.filter((s) => s.phase === "waiting");
+  const agents = sessions.flatMap((s) => s.agents.map((a) => ({ ...a, project: s.project, machine: s.machine })));
+  const b = $("#badge");
+  b.style.display = perms.length ? "inline-block" : "none";
+  b.textContent = perms.length;
+  const status = perms.length ? "Needs your OK"
+    : working ? `${working} working${agents.length ? ` · ${agents.length} agent${agents.length > 1 ? "s" : ""}` : ""}`
+    : sessions.length ? "Waiting on you" : "No active sessions";
+  say(performance.now() - missed < 6000 ? "Answer did not count" : status + (offline.length ? ` · ${offline.join(", ")} offline` : ""));
+  $("#padlabel").innerHTML = perms.length ? `<b style="color:var(--warn)">${perms.length}</b>to approve`
+    : working ? `<b>${working}</b>working` : sessions.length ? `<b>${sessions.length}</b>waiting` : `<b>zZ</b>resting`;
+
+  let h = "";
+  if (perms.length) {
+    h += `<section><h2>Permission requests <span class="count">${perms.length}</span></h2>`;
+    const PA = window.hudPerm, PC = window.hudPermCard;   // ui/perm-answers.js & ui/perm-card.js
+    for (const p of perms) {
+      const proj = (typeof p.cwd === "string" ? p.cwd : "").split(/[\\/]/).filter(Boolean).pop() || "";
+      const key = permKey(p);
+      const kind = PA ? PA.kindOf(p) : p.tool === "AskUserQuestion" ? "ask" : "plain", L = PA ? PA.labels(kind) : { allow: "Allow", deny: "Deny" };
+      const rich = kind !== "ask" && PC && PC.hasCard(p);
+      if (rich) {
+        const rs = permReason.get(key) || { open: false, text: "" };
+        h += `<div class="card perm perm-rich" data-card="1" data-id="${esc(p.id)}" data-machine="${esc(p.machine)}" data-key="${esc(key)}">
+          <div class="row pc-meta">${tag(p.machine)}${multiAgent ? `<span class="sub">${esc(agentName(p))} ·</span>` : ""}<span class="grow sub ellip">${esc(proj)}</span><span class="sub">${esc(p.tool)}</span></div>
+          ${PC.cardHtml(p.card, esc, { reasonOpen: rs.open, reason: rs.text, note: permNote.get(key) || "", agentName: agentName(p) })}
+          <div class="timer"><i data-timer="${+p.created}"></i></div></div>`;
+      } else {
+        const body = kind !== "ask" ? `<pre class="mono">${esc(p.detail)}</pre>
+          <div class="btns"><button class="deny" data-d="deny">${L.deny}</button><button class="allow" data-d="allow">${L.allow}</button></div>`
+          : PA ? `<div class="pqs">${PA.questionsHtml(p.questions, permSel.get(key) || [], esc, permOpts(p))}</div>` : `<pre class="mono">${esc(p.detail)}</pre>`;
+        h += `<div class="card perm" data-id="${esc(p.id)}" data-machine="${esc(p.machine)}" data-key="${esc(key)}">
+          <div class="row"><span class="tool">${esc(kind === "ask" ? "Question" : kind === "plan" ? "Plan ready" : p.tool)}</span>${tag(p.machine)}${multiAgent ? `<span class="sub">${esc(agentName(p))} ·</span>` : ""}<span class="grow sub ellip">${esc(proj)}</span></div>
+          ${p.description && p.description !== p.detail ? `<div class="sub" style="margin-top:3px">${esc(p.description)}</div>` : ""}
+          ${body}
+          <div class="timer"><i data-timer="${+p.created}"></i></div></div>`;
+      }
+    }
+    h += `</section>`;
+  }
+  const sec = {}, top = h; h = "";   // each section on its own, then joined in the order of ui.widget_sections
+  h += `<section><h2>Now <span class="count">${sessions.length || ""}</span></h2>`;
+  if (!sessions.length) h += `<div class="empty">No active sessions in the last 30 min.</div>`;
+  for (const s of sessions) {
+    const cur = s.tasks.find((t) => t.status === "in_progress");
+    const done = s.tasks.filter((t) => t.status === "completed").length;
+    const titleHtml = s.project ? `<b>${esc(s.project)}</b>${s.title ? ` <span class="sub">· ${esc(s.title)}</span>` : ""}` : `<b>${esc(s.title)}</b>`;
+    h += `<div class="card"><div class="row">${tag(s.machine)}${multiAgent ? `<span class="sub">${esc(agentName(s))}</span>` : ""}<span class="grow ellip">${titleHtml}</span>
+      <span class="pill ${s.phase}">${phaseLabel[s.phase]}</span></div>
+      ${cur ? `<div class="row" style="margin-top:5px"><span class="dot in_progress"></span><span class="grow ellip">${esc(cur.active || cur.content)}</span></div>` : ""}
+      ${s.tasks.length ? `<div class="row sub" style="margin-top:4px"><span class="grow">${done}/${s.tasks.length} tasks done</span><span data-ago="${+s.last_ts}" data-ago-fmt="ago"></span></div>
+        <div class="progress"><i style="width:${(done / s.tasks.length) * 100}%"></i></div>` : `<div class="sub" style="margin-top:3px" data-ago="${+s.last_ts}" data-ago-fmt="active"></div>`}
+    </div>`;
+  }
+  h += `</section>`;
+  sec.now = h; h = "";
+  const next = sessions.flatMap((s) => s.tasks.filter((t) => t.status === "pending").map((t) => ({ ...t, project: s.project })));
+  if (sessions.length) {
+    h += `<section><h2>Up next <span class="count">${next.length || ""}</span></h2>`;
+    if (!next.length) h += `<div class="empty">Nothing queued.</div>`;
+    else h += `<div class="card">${next.slice(0, 8).map((t) => `<div class="row" style="padding:2px 0"><span class="dot"></span><span class="grow ellip">${esc(t.content)}</span><span class="sub">${esc(t.project)}</span></div>`).join("")}
+      ${next.length > 8 ? `<div class="sub">+${next.length - 8} more</div>` : ""}</div>`;
+    h += `</section>`;
+  }
+  sec.next = h; h = "";
+  if (waiting.length) {
+    h += `<section><h2>Needs you <span class="count">${waiting.length}</span></h2><div class="card">`;
+    h += waiting.map((s) => `<div class="row" style="padding:2px 0"><span class="dot" style="background:var(--warn)"></span>${multiAgent ? `<span class="sub">${esc(agentName(s))}</span>` : ""}<span class="grow ellip">${s.project ? `${esc(s.project)}${s.title ? ` <span class="sub">· ${esc(s.title)}</span>` : ""}` : esc(s.title)}</span><span class="sub" data-ago="${+s.last_ts}"></span></div>`).join("");
+    h += `</div></section>`;
+  }
+  sec.needs = h; h = "";
+  if (agents.length) {
+    h += `<section><h2>Agents running <span class="count">${agents.length}</span></h2><div class="card">`;
+    h += agents.map((a) => `<div class="row" style="padding:2px 0"><span class="dot" style="background:var(--accent)"></span>${tag(a.machine)}<span class="grow ellip">${esc(a.desc)} <span class="sub">· ${esc(a.type)}</span></span><span class="sub" data-ago="${+a.started}"></span></div>`).join("");
+    h += `</div></section>`;
+  }
+  sec.agents = h; h = "";
+  // usage: plan limits are per account, so add every machine together, then list each one
+  const byM = state.usage_by_machine || { [state.machine]: state.usage };
+  const sum = (key) => Object.values(byM).reduce((a, u) => {
+    for (const f of ["input", "output", "cache_read", "cache_write", "weighted"]) a[f] = (a[f] || 0) + (u[key][f] || 0);
+    return a; }, {});
+  const limits = state.limits || {};
+  const meterList = A ? A.meters(state) : [];
+  const hasOtherMeters = meterList.some((m) => m.who !== "Claude");
+  const hasClaudeMeters = meterList.some((m) => m.who === "Claude");
+  h += `<section><h2>Usage${multi && hasClaudeMeters ? ` <span class="count">${esc(Object.keys(byM).join(" + "))}</span>` : ""}</h2><div class="card">`;
+  for (const m of meterList) {
+    const isClaude = m.key === "five_hour" || m.key === "week";
+    if (isClaude) {
+      const u = sum(m.key), cap = budgets[m.key] || 0, real = limits[m.key], pct = Math.min(100, m.pct);
+      const label = hasOtherMeters ? `${esc(m.who)} · ${m.key === "five_hour" ? "Last 5 hours" : "Last 7 days"}` : (m.key === "five_hour" ? "Last 5 hours" : "Last 7 days");
+      const split = multi ? Object.entries(byM).map(([name, x]) => `${esc(name)} ${fmtTok(x[m.key].weighted)}`).join(" · ") : "";
+      h += `<div class="meter"><div class="row"><span class="lab">${label}</span><span class="sub split" title="${split}"><span class="ellip">${split}</span><span>${real || cap ? (split ? " · " : "") + pct.toFixed(0) + "%" : ""}</span></span></div>
+        <div class="bar"><i class="${pct > 85 ? "hot" : ""}" style="width:${pct}%"></i></div>
+        <div class="sub mono"><span>in ${fmtTok(u.input)} · out ${fmtTok(u.output)} · cache ${fmtTok(u.cache_read + u.cache_write)}</span>${m.resets_at ? `<span data-reset="${esc(m.resets_at)}"></span>` : ""}</div></div>`;
+    } else {
+      const pct = Math.min(100, m.pct);
+      h += `<div class="meter"><div class="row"><span class="lab">${esc(m.who)} · ${esc(m.label)}</span><span class="sub split"><span>${pct.toFixed(0)}%</span></span></div>
+        <div class="bar"><i class="${pct > 85 ? "hot" : ""}" style="width:${pct}%"></i></div>
+        ${m.resets_at ? `<div class="sub mono"><span></span><span data-reset="${esc(m.resets_at)}"></span></div>` : ""}</div>`;
+    }
+  }
+  const estText = hasOtherMeters
+    ? (hasClaudeMeters ? "Plan usage from each agent · token counts from local logs" : "Plan usage from each agent")
+    : (state.limits ? "Plan usage from Anthropic · token counts from local logs" : "Estimate from local logs vs. budgets in the HUD's config.json");
+  h += `</div><div class="est">${estText}</div></section>`;
+
+  sec.usage = h;
+  h = top + sections().map((k) => sec[k] || "").join("");
+  const main = $("#main");
+  if (h !== lastMainSig) {
+    const scrollTop = main.scrollTop;
+    lastMainSig = h;
+    main.innerHTML = h;
+    main.scrollTop = scrollTop;
+  }
+  (steady ??= window.hudPerm?.createSteady())?.shows(perms.map(permKey));
+  updateAgo(main, now);
+
+  const ids = perms.map((p) => p.id).join(",");
+  if (ids && ids !== lastPermIds && settings.compact) saveSettings({ compact: false }, true); // pop open on new request
+  lastPermIds = ids;
+}
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { "X-HUD-Token": TOKEN, "Content-Type": "application/json" } });
+  return r.json();
+}
+/* While the pointer is on a permission card the list is not redrawn, so its buttons never move under the cursor.
+   An explicit flag, not :hover: on the Mac the window is never key and stops seeing the mouse once it leaves the
+   widget, so :hover can stick or never match. 4 s without pointer movement clears it too. */
+let onPerm = false, permIdle;
+const permHold = (on) => { onPerm = on; clearTimeout(permIdle); if (on) permIdle = setTimeout(() => { onPerm = false; }, 4000); };
+const editingPerm = () => !!document.activeElement?.closest?.(".perm textarea, .perm input");
+$("#main").addEventListener("pointerenter", (e) => { if (e.target.classList?.contains("perm")) permHold(true); }, true);
+$("#main").addEventListener("pointerleave", (e) => { if (e.target.classList?.contains("perm")) permHold(false); }, true);
+$("#main").addEventListener("pointermove", (e) => { if (e.target.closest?.(".perm")) permHold(true); });
+/* The state arrives on the live line (ui/live.js, joined by the module script below) whenever it changes. Until the line
+   says something, the page asks for it. */
+let line = null, spoken = false, busy = false, noAnswer = false, raw = null, ahead = 0;   // ahead: the server's clock against this page's, in seconds
+const pageClock = () => Date.now() / 1000;
+const wantLine = () => (line ? line.want(resting ? [] : ["state", "media"]) : tick());
+const refresh = () => (line ? draw() : tick());
+function onState(st) {
+  raw = st; noAnswer = false; ahead = st.now - pageClock();
+  for (const m of [permGone, permSel, permNote, permReason]) window.hudPerm?.pruneGone(m, st.permissions, permKey, st.peers);
+  settingsWatch?.seen(st.settings_rev);   // a synced setting changed: re-read so a stale page never pushes it back
+  draw();
+}
+function fromLine(st) { spoken = true; onState(st); }
+function onLost() { noAnswer = true; say("HUD not answering"); }
+async function tick() {
+  if (resting || busy) return;
+  busy = true;
+  try {
+    const st = await api("/api/state");
+    if (!spoken) onState(st);   // the line's word is newer, whatever this answer says
+  } catch (e) { if (!spoken) onLost(); }
+  busy = false;
+}
+function draw() {
+  if (resting || noAnswer || !raw) return;
+  const perms = raw.permissions.filter((p) => !permGone.has(permKey(p)));   // without what was answered or sent to the terminal from here
+  latest = { ...raw, now: pageClock() + ahead, permissions: window.hudPerm?.inPlace(perms, (latest?.permissions || []).map(permKey), permKey) || perms };
+  try {   // a drawing error is not a connection error: say so, and put it in ui.log
+    syncBuddies(latest);
+    if (!onPerm && !editingPerm()) render(latest);
+  } catch (e) {
+    say("Display error");
+    try { fetch("/api/log", { method: "POST", headers: { "X-HUD-Token": TOKEN, "Content-Type": "application/json" }, body: JSON.stringify({ msg: "widget: render " + (e.stack || e) }) }).catch(() => {}); } catch (_) {}
+  }
+}
+$("#main").addEventListener("input", (e) => {
+  const inp = e.target.closest(".pc-reason-in");
+  if (!inp) return;
+  const card = inp.closest(".perm"), PC = window.hudPermCard;
+  if (!card || !PC) return;
+  const key = card.dataset.key, cur = permReason.get(key) || { open: true, text: "" };
+  cur.text = inp.value.slice(0, PC.MAX_REASON);
+  permReason.set(key, cur);
+  const cnt = card.querySelector(".pc-reason-cnt");
+  if (cnt) cnt.textContent = `${cur.text.length}/${PC.MAX_REASON}`;
+});
+// draws the cards afresh even when the state is the same: an answer that did not get through needs its buttons back.
+// When its card is gone, only the header can say that it was not taken
+function answered(ok = true) { missed = ok ? -Infinity : performance.now(); onPerm = false; lastMainSig = ""; refresh(); }
+$("#main").addEventListener("pointerdown", () => { pressed = performance.now(); });
+$("#main").addEventListener("click", async (e) => {   // the only place a request is answered: the user's own click
+  const PA = window.hudPerm, PC = window.hudPermCard, card = e.target.closest(".perm");
+  const opt = e.target.closest("button[data-o]"), act = e.target.closest("button[data-act]");
+  if (card && (act ? act.dataset.act !== "toggle-reason" : e.target.closest("button[data-d]")) && steady && !steady.ok(card.dataset.key, e.detail ? pressed : undefined)) return;   // it came up under the pointer just now
+  if (card && PA && (opt || act)) {
+    const p = (latest?.permissions || []).find((x) => permKey(x) === card.dataset.key);
+    if (p && PA.kindOf(p) === "ask") {
+      const sel = permSel.get(permKey(p)) || [];
+      if (opt) {
+        permSel.set(permKey(p), PA.pick(sel, +opt.dataset.q, +opt.dataset.o, opt.dataset.multi === "1"));
+        card.querySelector(".pqs").innerHTML = PA.questionsHtml(p.questions, permSel.get(permKey(p)), esc, permOpts(p));
+        return;
+      }
+      card.style.opacity = ".4";
+      card.querySelectorAll("button").forEach((x) => (x.disabled = true));
+      if (act.dataset.act === "send" && !p.truncated && PA.ready(p.questions, sel)) {
+        let ok = false;   // refused (e.g. 409: answered or gone meanwhile) or unreachable: say so on the card instead of it silently coming back
+        try { ok = !!(await api(`/api/permission/${encodeURIComponent(card.dataset.id)}/decide`, { method: "POST", body: JSON.stringify({ decision: "allow", answers: PA.answersBody(p.questions, sel), machine: card.dataset.machine }) })).ok; } catch (err) {}
+        if (ok) { permNote.delete(permKey(p)); permGone.add(permKey(p)); } else permNote.set(permKey(p), PA.noLongerWaiting(p));
+        return answered(ok);
+      } else if (act.dataset.act === "terminal") {   // the HUD lets go; Claude Code's own dialog stays the place to answer
+        let ok = false;   // unreachable or refused: say so on the card instead of silently coming back
+        try { ok = !!(await api(`/api/permission/${encodeURIComponent(card.dataset.id)}/cancel`, { method: "POST", body: JSON.stringify({ machine: card.dataset.machine }) })).ok; } catch (err) {}
+        if (ok) { permNote.delete(permKey(p)); permGone.add(permKey(p)); } else permNote.set(permKey(p), PA.noLongerWaiting(p));
+        return answered(ok);
+      }
+      answered();
+      return;
+    }
+  }
+  if (card && PC && card.dataset.card === "1" && act) {
+    const a = act.dataset.act, key = card.dataset.key;
+    if (a === "toggle-reason") {
+      const cur = permReason.get(key) || { open: false, text: "" };
+      cur.open = !cur.open;
+      permReason.set(key, cur);
+      const box = card.querySelector(".pc-reason-box");
+      if (box) {
+        box.hidden = !cur.open;
+        if (cur.open) box.querySelector(".pc-reason-in")?.focus();
+      }
+      return;
+    }
+    const reason = permReason.get(key)?.open ? card.querySelector(".pc-reason-in")?.value : undefined;
+    const body = PC.decideBody(a, { machine: card.dataset.machine, id: act.dataset.id, reason });
+    if (!body) return;
+    card.style.opacity = ".4";
+    card.querySelectorAll("button, textarea").forEach((x) => (x.disabled = true));
+    let ok = false;
+    try { ok = !!(await api(`/api/permission/${encodeURIComponent(card.dataset.id)}/decide`, { method: "POST", body: JSON.stringify(body) })).ok; } catch (err) {}
+    if (ok) { permNote.delete(key); permReason.delete(key); permGone.add(key); }
+    else { const p = (latest?.permissions || []).find((x) => permKey(x) === key); permNote.set(key, PA ? PA.noLongerWaiting(p) : "That request is no longer waiting — answer in the terminal"); }
+    answered(ok);
+    return;
+  }
+  const btn = e.target.closest("button[data-d]");
+  if (!btn) return;
+  card.style.opacity = ".4";
+  card.querySelectorAll("button").forEach((x) => (x.disabled = true));
+  let ok = false;
+  try { ok = !!(await api(`/api/permission/${encodeURIComponent(card.dataset.id)}/decide`, { method: "POST", body: JSON.stringify({ decision: btn.dataset.d, machine: card.dataset.machine }) })).ok; } catch (err) {}
+  if (ok) permGone.add(card.dataset.key);
+  answered(ok);
+});
+
+/* ================= the crew =================
+   The same little caretakers as on the dashboard, by the same rules: one per open session, a smaller one per helper at
+   work, a still smaller one per helper of that one, each looking like the agent it works for (crew-figure.js). They walk the panel's outline (feet on the edge, body in the gutter, never
+   over the text), jump in from beyond the window edge when a session or helper starts and jump out when it ends, nap when
+   tired, and the one whose session is asking for permission runs to the top and waves. Turning the crew off sends them
+   all out; turning it on brings them back. */
+const cv = $("#stage"), ctx = cv.getContext("2d");
+let W = 0, Hh = 0, dpr = 1;
+function resizeStage() { dpr = window.devicePixelRatio || 1; W = innerWidth; Hh = innerHeight; cv.width = W * dpr; cv.height = Hh * dpr; }
+addEventListener("resize", resizeStage); resizeStage();
+function box() { const g = 24, r = settings.compact ? 16 : 18; return { x: g, y: g, w: W - 2 * g, h: Hh - 2 * g, r }; }
+function perimLen(b) { return 2 * (b.w - 2 * b.r) + 2 * (b.h - 2 * b.r) + 2 * Math.PI * b.r; }
+function pointAt(b, s) {
+  const L = perimLen(b), q = (Math.PI * b.r) / 2, a = b.w - 2 * b.r, c = b.h - 2 * b.r;
+  s = ((s % L) + L) % L;
+  const arc = (cx, cy, t0, u) => { const t = t0 + (u / q) * (Math.PI / 2); return { x: cx + b.r * Math.cos(t), y: cy + b.r * Math.sin(t), nx: Math.cos(t), ny: Math.sin(t) }; };
+  if (s < a) return { x: b.x + b.r + s, y: b.y, nx: 0, ny: -1 }; s -= a;
+  if (s < q) return arc(b.x + b.w - b.r, b.y + b.r, -Math.PI / 2, s); s -= q;
+  if (s < c) return { x: b.x + b.w, y: b.y + b.r + s, nx: 1, ny: 0 }; s -= c;
+  if (s < q) return arc(b.x + b.w - b.r, b.y + b.h - b.r, 0, s); s -= q;
+  if (s < a) return { x: b.x + b.w - b.r - s, y: b.y + b.h, nx: 0, ny: 1 }; s -= a;
+  if (s < q) return arc(b.x + b.r, b.y + b.h - b.r, Math.PI / 2, s); s -= q;
+  if (s < c) return { x: b.x, y: b.y + b.h - b.r - s, nx: -1, ny: 0 }; s -= c;
+  return arc(b.x + b.r, b.y + b.r, Math.PI, s);
+}
+const rnd = (a, b) => a + Math.random() * (b - a);
+const bits = [];
+const puff = (x, y, nx, ny, n) => { for (let i = 0; i < n; i++) bits.push({ x, y, vx: nx * rnd(6, 22) + rnd(-12, 12), vy: ny * rnd(6, 22) + rnd(-12, 12), life: 1, size: rnd(1, 2.2) }); };
+
+class Mate {
+  constructor(key, o = {}) {
+    Object.assign(this, { key, agent: "claude", P: 1.5, guard: false, s: 0, dir: Math.random() < 0.5 ? 1 : -1, job: "rest", t: rnd(0.5, 2),
+      step: 0, hop: 0, hopV: 0, blink: 0, look: 0, clock: rnd(0, 9), fly: null, gone: false, leaving: false, ended: false,
+      pace: rnd(0.8, 1.25), energy: rnd(0.45, 1), tire: rnd(0.011, 0.02), z: 0 }, o);
+    this.hw = 7 * this.P; this.h = 9 * this.P; this.arrive();
+  }
+  arrive() {   // from beyond the window edge, straight in, landing feet first
+    const L = perimLen(box()); this.s = rnd(0, L); this.fly = { k: 0, dur: 0.45, out: false };
+  }
+  leave() { if (!this.leaving) { this.leaving = true; this.job = "exit"; this.t = rnd(0.05, 0.35); } }
+  walkTo(target, speed, dt, L) { let d = (((target - this.s) % L) + L) % L; if (d > L / 2) d -= L; const st = speed * this.pace * dt; this.step += speed * dt;
+    if (Math.abs(d) <= st) { this.s = target; return true; } this.dir = Math.sign(d); this.s += this.dir * st; return false; }
+  update(dt, b) {
+    const L = perimLen(b);
+    this.clock += dt; this.blink -= dt; if (this.blink < -rnd(2.5, 5)) this.blink = 0.12;
+    if (this.hopV || this.hop > 0) { this.hop += this.hopV * dt; this.hopV -= 380 * dt; if (this.hop <= 0) { this.hop = 0; this.hopV = 0; } }
+    if (this.fly) { const f = this.fly; f.k = Math.min(1, f.k + dt / f.dur);
+      if (f.k >= 1) { this.fly = null; if (f.out) this.gone = true; else { this.hopV = 40; const p = pointAt(b, this.s); puff(p.x, p.y, p.nx, p.ny, 3); } } return; }
+    if (this.leaving) { this.t -= dt; if (this.t <= 0) this.fly = { k: 0, dur: 0.4, out: true }; return; }
+    if (this.guard) {   // someone has to flag the request: run to the top, by the request card, and wave
+      this.job = "post"; const there = this.walkTo(b.w * 0.18 + 40 * mates.filter((m) => m.guard).indexOf(this), 110, dt, L);   // side by side
+      if (there && Math.random() < dt * 1.8 && this.hop <= 0.01) this.hopV = 58; return;
+    }
+    if (this.job === "post") { this.job = "rest"; this.t = 0.3; }
+    if (this.job !== "sleep") this.energy = Math.max(0, this.energy - this.tire * dt);
+    this.t -= dt;
+    if (this.job === "sleep") { this.z -= dt; if (this.z <= 0 && !crewRest.drowsy()) { this.z = rnd(1, 1.6); const p = pointAt(b, this.s); bits.push({ x: p.x + p.nx * (this.h + 2) - 3, y: p.y + p.ny * (this.h + 2) + 3, vx: -p.ny * 7, vy: p.nx * 7, life: 1, slow: true, txt: "z", size: rnd(7, 9) }); }
+      if (this.t <= 0 && !crewRest.drowsy()) { this.energy = 1; this.hopV = 55; this.job = "rest"; this.t = 0.6; } return; }
+    if (this.job === "walk") { this.s += this.dir * 40 * this.pace * dt; this.step += 40 * dt; if (this.t <= 0) { this.job = "rest"; this.t = rnd(0.8, 2.5); } return; }
+    if (Math.random() < dt) this.look = [-1, 0, 1][(Math.random() * 3) | 0];
+    if (this.t > 0) return;
+    if (this.energy < 0.18 || crewRest.drowsy()) { this.job = "sleep"; this.t = rnd(8, 13); this.z = 0.4; return; }
+    if (Math.random() < 0.6) { this.job = "walk"; this.t = rnd(1.5, 4); if (Math.random() < 0.4) this.dir *= -1; }
+    else { this.job = "rest"; this.t = rnd(1, 3); if (Math.random() < 0.4) this.hopV = 55; }
+  }
+  draw(b) {
+    const p = pointAt(b, this.s), P = this.P, flying = !!this.fly, asleep = this.job === "sleep", low = asleep || this.job === "rest";
+    const gap = figure.GAP;
+    let off = Math.min(this.hop, Math.max(0, gap - this.h));
+    if (flying) { const k = this.fly.k, e = k * k * (3 - 2 * k); off = (this.fly.out ? e : 1 - e) * (this.h + 40); }
+    const ang = Math.atan2(p.nx, -p.ny);
+    ctx.save(); ctx.translate(p.x + p.nx * off, p.y + p.ny * off); ctx.rotate(ang); ctx.scale(this.dir < 0 ? -1 : 1, 1);
+    const moving = this.job === "walk" || (this.job === "post" && this.hop <= 0.01), lift = !!(moving && Math.floor(this.step / 5) % 2);
+    const wide = this.job === "post" || flying, eyes = wide ? "wide" : asleep ? "shut" : this.blink > 0 ? "blink" : "open";
+    figure.drawFigure(ctx, this.agent, P, { flying, low, moving, lift, look: this.look * this.dir, eyes });
+    ctx.restore();
+    if (this.job === "post" && !flying) {   // a tiny "!" kept inside the gutter, in the accent colour
+      const d = this.h + 4.5, beside = d + 4 > gap;
+      const out = beside ? Math.min(this.h - 4 + off, gap - 4.5) : d + off, along = beside ? (this.hw + 6) * (this.dir < 0 ? -1 : 1) : 0;
+      const bx = p.x + p.nx * out - p.ny * along, by = p.y + p.ny * out + p.nx * along;
+      ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--accent") || "#E07F5F"; ctx.beginPath(); ctx.roundRect(bx - 4.5, by - 4, 9, 8, 2.5); ctx.fill();
+      ctx.fillStyle = "#1c0d07"; ctx.font = "bold 7px Segoe UI"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("!", bx, by + 0.5); ctx.textBaseline = "alphabetic";
+    }
+  }
+}
+
+const crewCalm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const mates = [];
+let crewWant = new Map(), lastCrewState = null;
+function syncBuddies(state) {
+  if (crewCalm) return;
+  crewRest.seen(state);
+  lastCrewState = state;
+  if (!figure) return;
+  crewWant = figure.crewOf(state);
+  placeCrew();
+}
+function placeCrew() {
+  if (crewCalm || !figure) return;
+  const on = settings.buddies;
+  for (const m of mates) {
+    const w = crewWant.get(m.key);
+    if (w && on) { m.guard = w.guard; m.agent = w.agent; if (m.P !== w.P) { m.P = w.P; m.hw = 7 * w.P; m.h = 9 * w.P; } }
+    else if (!m.ended) { m.ended = true; m.leave(); }
+  }
+  if (!on) return;
+  const have = new Set(mates.filter((m) => !m.ended).map((m) => m.key));
+  const add = [...crewWant.entries()].filter(([key]) => !have.has(key));
+  const step = add.length > 1 ? Math.min(0.55, (3 / 0.45) / (add.length - 1)) : 0;
+  add.forEach(([key, w], i) => { const m = new Mate(key, { agent: w.agent, P: w.P, guard: w.guard }); m.fly.k = -i * step; mates.push(m); });   // one after another
+}
+
+let lastT = performance.now(), lastBox = null, lastShown = false, crewAsleep = false, crewDoze = 0;
+// the buddies doze when nothing happens (crew-rest.js); until it loads they never do
+let crewRest = { seen() {}, stir() {}, drowsy: () => false };
+let figure = null;   // how they look (crew-figure.js); until it loads nobody comes
+import("/crew-figure.js").then((m) => { figure = m; if (lastCrewState) crewWant = figure.crewOf(lastCrewState); placeCrew(); }).catch(() => {});
+import("/crew-rest.js").then((m) => { crewRest = m.createRest(); }).catch(() => {});
+addEventListener("pointermove", () => crewRest.stir(), { passive: true });
+const crewStill = () => !bits.length && (!mates.length || crewRest.drowsy()) && mates.every((m) => !m.fly && !m.leaving && !m.hop && !m.guard && m.job === "sleep");
+function frame(t) {
+  if (resting) { crewAsleep = true; return; }
+  const dt = Math.min(0.1, (t - lastT) / 1000);
+  if (dt < 1 / 30) { requestAnimationFrame(frame); return; }   // ~30 fps is plenty
+  lastT = t;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, Hh);
+  lastShown = !faded;
+  if (!lastShown || W <= 0 || Hh <= 0) { crewAsleep = true; if (lastShown) crewDoze = setTimeout(crewCheck, 400); return; }
+  const b = box(), L = perimLen(b);
+  if (L <= 0) { crewAsleep = true; crewDoze = setTimeout(crewCheck, 400); return; }
+  if (lastBox && (lastBox.w !== b.w || lastBox.h !== b.h)) { const was = perimLen(lastBox); if (was > 0) { const k = L / was; for (const m of mates) m.s *= k; } }
+  lastBox = b;
+  for (const m of mates) m.update(dt, b);
+  for (let i = mates.length - 1; i >= 0; i--) if (mates[i].gone) mates.splice(i, 1);
+  for (const m of mates) if (!m.fly || m.fly.k >= 0) m.draw(b);
+  for (let i = bits.length - 1; i >= 0; i--) { const q = bits[i]; q.life -= dt * (q.slow ? 0.6 : 1.7); if (q.life <= 0) { bits.splice(i, 1); continue; } q.x += q.vx * dt; q.y += q.vy * dt; ctx.globalAlpha = Math.min(1, q.life * 1.4);
+    if (q.txt) { ctx.fillStyle = "rgba(243,241,237,.8)"; ctx.font = `600 ${q.size}px Segoe UI`; ctx.fillText(q.txt, q.x, q.y); } else { ctx.fillStyle = "#8d8880"; ctx.fillRect(q.x, q.y, q.size, q.size); } }
+  ctx.globalAlpha = 1;
+  if (crewStill()) { crewAsleep = true; crewDoze = setTimeout(crewCheck, 400); return; }   // nothing moves: stop drawing and only look again now and then
+  requestAnimationFrame(frame);
+}
+function crewCheck() {
+  crewDoze = 0;
+  if (resting || !crewAsleep) return;
+  const shown = !faded, b = box();
+  if (shown !== lastShown || (shown && W > 0 && Hh > 0 && (!crewStill() || !lastBox || b.w !== lastBox.w || b.h !== lastBox.h || b.r !== lastBox.r))) { crewAsleep = false; requestAnimationFrame((t) => { lastT = t - 40; frame(t); }); }
+  else crewDoze = setTimeout(crewCheck, 400);
+}
+crewWakeFn = () => { if (crewAsleep && !crewCalm) { clearTimeout(crewDoze); crewDoze = 0; crewAsleep = false; requestAnimationFrame((t) => { lastT = t; frame(t); }); } };
+if (!crewCalm) requestAnimationFrame(frame);
+window.hudWidgetCrew = () => mates.map((m) => ({ key: m.key, job: m.job, fly: !!m.fly, guard: m.guard }));
+
+tick();
+setInterval(refresh, 1000);   // ages, the bar on a request, and a drawing the pointer held back
+</script>
+<script type="module">
+import { createSettingsWatch } from "/settings-watch.js";
+import * as PERM from "/perm-answers.js";
+import * as PERM_CARD from "/perm-card.js";
+import * as AGENTS from "/agents.js";
+import * as LAUNCH from "/launch-ui.js";
+import { joinLive } from "/live.js";
+import { watchTyping } from "/typing.js";
+watchTyping();
+window.hudPerm = PERM;
+window.hudPermCard = PERM_CARD;
+window.hudAgents = AGENTS;
+if (latest && !onPerm && !editingPerm()) render(latest);
+settingsWatch = createSettingsWatch({ read: () => pyApi().get_settings(), apply: (s) => { Object.assign(settings, s); applySettings(); placeCrew(); } });
+line = joinLive(location.hash.slice(1), { value: (topic, v) => { if (topic === "media") { lastMusic = v; heardMusic?.(v); } else if (v) fromLine(v); }, down: onLost });
+wantLine();
+
+/* ---- launch settings (cross-device continue) ---- */
+let launchState = LAUNCH.normalizeLaunchResponse({}), launchSaveSeq = 0;
+function syncLaunchVisibility(launch) {
+  const vis = LAUNCH.visibleFields(launch);
+  $("#l-term-row").hidden = !vis.terminal;
+  $("#l-custom-row").hidden = !vis.custom;
+  $("#l-editor-row").hidden = !vis.editor;
+}
+function showLaunchError(msg) {
+  const el = $("#l-err");
+  el.textContent = msg || "";
+  el.hidden = !msg;
+}
+function renderLaunch(state) {
+  launchState = state;
+  $("#l-mode").innerHTML = LAUNCH.optionsHtml(LAUNCH.MODES, [], state.launch.mode, esc);
+  $("#l-term").innerHTML = LAUNCH.optionsHtml(LAUNCH.TERMINALS, state.found.terminals, state.launch.terminal, esc);
+  $("#l-custom").value = state.launch.custom;
+  // the Mac ends what the HUD started itself together with the HUD
+  $("#l-custom").placeholder = state.found.terminals.includes("terminal") ? "open -na MyTerm --args -e {cmd}" : "my-term -e {cmd}";
+  $("#l-editor").innerHTML = LAUNCH.optionsHtml(LAUNCH.EDITORS, state.found.editors, state.launch.editor, esc);
+  $("#l-peers").innerHTML = LAUNCH.peersHtml(state.peers, esc);
+  syncLaunchVisibility(state.launch);
+}
+function readLaunchForm() {
+  const peers = [...document.querySelectorAll("#l-peers input[data-peer]")].map((inp) => ({
+    name: inp.dataset.peer,
+    ssh: inp.value,
+  }));
+  return LAUNCH.buildLaunchPayload({
+    mode: $("#l-mode").value,
+    terminal: $("#l-term").value,
+    custom: $("#l-custom").value,
+    editor: $("#l-editor").value,
+    peers,
+  });
+}
+async function loadLaunch() {
+  try {
+    const raw = await api("/api/launch");
+    if (raw && raw.ok === false) { showLaunchError(raw.error || "Could not load settings."); return; }
+    showLaunchError("");
+    renderLaunch(LAUNCH.normalizeLaunchResponse(raw));
+  } catch (e) {
+    showLaunchError("Could not load settings.");
+  }
+}
+async function saveLaunch() {
+  const payload = readLaunchForm();
+  syncLaunchVisibility(payload.launch);
+  showLaunchError("");
+  const seq = ++launchSaveSeq;
+  try {
+    const res = await api("/api/launch", { method: "POST", body: JSON.stringify(payload) });
+    if (seq !== launchSaveSeq) return;
+    if (!res || !res.ok) showLaunchError(res?.error || "Could not save settings.");
+  } catch (e) {
+    if (seq === launchSaveSeq) showLaunchError("Could not reach HUD service.");
+  }
+}
+$("#s-launch").addEventListener("change", () => saveLaunch());
+$("#s-launch").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target.matches("input")) { e.preventDefault(); saveLaunch(); }
+});
+window.hudLoadLaunch = loadLaunch;
+renderLaunch(launchState);
+loadLaunch();
+/* The dashboard's look: selectable music background (ui/backgrounds.js) and liquid-metal logo, stored in ui/vendor/,
+   with the colour scheme following the album cover exactly as on the dashboard (ui/theme.js). */
+import { fader, followMusic, fromCover, hex } from "/theme.js";
+import { createGlowGate } from "/glow.js";
+import { BACKGROUNDS, normalizeBackground, resolveBackground, createBackdropDriver } from "/backgrounds.js";
+const TOKEN = location.hash.slice(1), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const bgSel = document.getElementById("s-bg-style");
+bgSel.innerHTML = BACKGROUNDS.map((b) => `<option value="${b.id}">${b.label}</option>`).join("");
+let bgStyle = normalizeBackground(settings.background), paint = () => {};
+bgSel.value = bgStyle;
+window.hudWidgetBg = (id) => { bgStyle = normalizeBackground(id); if (bgSel.value !== bgStyle) bgSel.value = bgStyle; paint(); };
+try {
+  const React = (await import("/vendor/esm/react.mjs")).default, { createRoot } = await import("/vendor/esm/react-dom-client.mjs");
+  const ps = await import("/vendor/esm/paper-shaders.mjs");
+  const host = document.createElement("div"); document.getElementById("fx").appendChild(host);
+  const root = createRoot(host), GRAD_STYLE = { position: "absolute", inset: 0 };
+  const bgDriver = createBackdropDriver({ getMount: () => host.querySelector("[data-paper-shader]")?.paperShaderMount });
+  let cols = null, coverImg = null, mounted = false;
+  paint = () => {
+    if (!mounted || !cols || !document.body.classList.contains("fx") || faded) { bgDriver.stop(); return root.render(null); }
+    const { id, component, props } = resolveBackground(bgStyle, ps, cols, calm || resting, { React, style: GRAD_STYLE, coverImg });
+    const shader = id !== "cover";
+    const frame = shader ? bgDriver.sync({ id, speed: props.speed, baseFrame: props.frame ?? 0, active: !resting }) : (bgDriver.stop(), undefined);
+    root.render(React.createElement(component, shader ? { ...props, speed: 0, frame } : props));
+  };
+  const apply = (t) => { if (t.g) cols = t.g.map(hex); const a = t.acc.map(Math.round).join(" "); document.documentElement.style.setProperty("--accent", `rgb(${a})`); document.documentElement.style.setProperty("--accent-soft", `rgb(${a} / .16)`); paint(); };
+  const fade = fader(apply, calm);
+  const gate = createGlowGate({ mount: (sc) => { mounted = true; cols = sc.g.map(hex); paint(); }, unmount: () => { mounted = false; cols = null; fade.drop(); paint(); }, level: (k) => document.documentElement.style.setProperty("--glow", k), calm });
+  widgetGate = gate;
+  heardMusic = followMusic(TOKEN, fade, (live, cover) => gate.music(live, cover), (img) => { const s = fromCover(img); coverImg = img; return s; });
+  if (lastMusic) heardMusic(lastMusic);
+  // the logo is plain and turns to liquid metal only while the pointer is on it
+  let shine = false; const logoEl = document.getElementById("logo"), logoRoot = createRoot(logoEl), logo = () => logoRoot.render(shine && !calm && document.body.classList.contains("fx") && !faded ? React.createElement(ps.LiquidMetal, { style: { width: "100%", height: "100%" }, shape: "none", colorBack: "#5FC4B3", colorTint: "#5FC4B3",
+    repetition: 1.5, softness: 0.4, shiftRed: 0.3, shiftBlue: 0.3, distortion: 0.07, contour: 0.4, angle: 70, speed: 0.6, scale: 0.9 }) : null);
+  new MutationObserver(() => { paint(); logo(); }).observe(document.body, { attributes: true, attributeFilter: ["class"] });   // effects switch, or folded behind the dashboard
+  logoEl.addEventListener("pointerenter", () => { shine = true; logo(); }); logoEl.addEventListener("pointerleave", () => { shine = false; logo(); });
+  logo();
+} catch (e) { console.error("widget look failed to load", e); }
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+:root { --t1: #F3F1ED; --t2: rgba(243,241,237,.90); --t3: rgba(243,241,237,.85); --t4: rgba(243,241,237,.22); --accent: #E07F5F; --acc-rgb: 224 127 95; --line: rgba(255,255,255,.075); --fill: rgba(255,255,255,.07); --up: #8FD6A4; --down: #F2938A; --dash: .64; --glow-op: .7; --glow-blend: screen; }   /* --up, --down: good and bad numbers */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+/* the window is see-through: the wallpaper shows in the gaps */
+html, body { height: 100%; outline: none; color: var(--t1); font: 14px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; overflow: hidden; -webkit-user-select: none; user-select: none; background: transparent; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; background: none; }
+.num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+
+/* module boxes: the glass is the ::before fill below, so the desktop shows through */
+.glass-container.mod { position: fixed; display: block; box-sizing: border-box; padding: 0; gap: 0; min-width: 0; min-height: 0; isolation: isolate; overflow: hidden; container-type: size; outline: 1px solid var(--line); outline-offset: -1px; }
+.glass-container.mod::before { content: ""; position: absolute; inset: 0; z-index: 1; background: rgba(7, 7, 10, var(--dash)); pointer-events: none; }   /* the glass: below the music glow and the content, outside the fade mask so it never fades */
+.mod.live { outline-color: rgba(255,255,255,.3); }
+.mod .in { position: relative; z-index: 3; height: 100%; padding: 20px; display: flex; flex-direction: column; min-height: 0;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent); mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }   /* content that no longer fits fades out */
+.mod.head .in, .mod.music .in { -webkit-mask-image: none; mask-image: none; }
+.mod h2 { font-size: 13px; font-weight: 600; color: var(--t2); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; flex: none; white-space: nowrap; }
+.mod h2 .n { color: var(--t3); font-weight: 400; }
+.body { flex: 1; min-height: 0; overflow: hidden; }
+body.as-widget #grips, body.folding #grips { display: none; } body.as-widget #mods, body.folding #mods { pointer-events: none; }
+/* resize strips sit in the gaps between modules */
+.grip { position: fixed; z-index: 6; } .grip.col { cursor: col-resize; } .grip.row { cursor: row-resize; }
+.grip::after { content: ""; position: absolute; inset: 0; margin: auto; border-radius: 3px; background: #fff; opacity: 0; transition: opacity .15s; }
+.grip.col::after { width: 3px; height: 44px; } .grip.row::after { height: 3px; width: 44px; }
+:where(body.editing) .grip::after { opacity: .2; }
+.grip:hover::after { opacity: .5; } .grip.on::after { opacity: .8; }
+body.dragging iframe { pointer-events: none; }
+
+.where { font-size: 12px; color: var(--t3); white-space: nowrap; }                      /* which computer */
+.mono { font-family: "Cascadia Mono", Consolas, monospace; font-size: 12.5px; }
+.btn { height: 32px; padding: 0 14px; border-radius: 9px; background: var(--fill); font-weight: 600; font-size: 13px; white-space: nowrap; }
+.btn { transition: background .15s, transform .1s, filter .15s; } .btn:active { transform: scale(.96); }
+.btn:hover { background: rgba(255,255,255,.13); }
+.btn.go { background: var(--accent); color: #1c0d07; } .btn.go:hover { filter: brightness(1.1); }
+.btn.quiet { background: none; color: var(--t2); font-weight: 400; } .btn.quiet:hover { color: var(--t1); background: var(--fill); }
+
+
+/* top bar */
+.head .in { flex-direction: row; align-items: center; gap: 12px; padding: 0 12px 0 12px; }
+.head h1 { font-size: 16px; font-weight: 600; }
+.head .in > * { flex-shrink: 0; }
+.state { color: var(--t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp { flex: 1; }
+.pcs { display: contents; } .head .pc { display: flex; align-items: center; margin-left: 4px; color: var(--t2); font-size: 13px; }
+.head .pc i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--t1); margin-right: 7px; transform: translateY(-1px); }
+.clock { font-size: 20px; font-weight: 300; white-space: nowrap; margin: 0 8px 0 -4px; }
+.head .date { position: relative; top: 3px; margin-left: 12px; color: var(--t3); font-size: 13px; }
+
+/* Where the bar is too narrow, these give way, each wholly and only then the next: the date, "Background",
+   the machines' names from the last to the first, the state. The steps are large, or the next one loses a hair, and with it a word. */
+.head .give { display: flex; flex-wrap: wrap; min-width: 0; height: 1.5em; line-height: 1.5; overflow: hidden; }
+.head .give::before { content: ""; height: 100%; }   /* keeps the first line, so a text without room drops out of sight */
+.head .give > span { margin-right: -1px; white-space: nowrap; }
+.head .give.gone { display: none; }   /* set by topbar.js: the room of a word that is out of sight goes to the space in the middle */
+.head .date.gone + .clock { margin-left: 12px; }
+.head .in > .date { flex-shrink: 1e13; }
+.head .in > .dashop { flex-shrink: 1e10; min-width: 112px; } .dashop input { flex: none; }
+.head .pc { flex-shrink: 1e5; min-width: 6px; } .head .pc:nth-child(2) { flex-shrink: 1e6; } .head .pc:nth-child(n + 3) { flex-shrink: 1e7; }
+.head .in > .state { flex-shrink: 1; min-width: 0; }
+@container (max-width: 1060px) { .head .in { gap: 7px; } .head .dashop input { width: 64px; } .head .in > .dashop { min-width: 92px; } }
+
+/* running now / to do */
+.row { display: flex; gap: 12px; padding: 9px 0; align-items: flex-start; }
+.row + .row:not(.grip) { border-top: 1px solid var(--line); }
+.row .m { flex: 1; min-width: 0; }
+.row .m div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .m small { color: var(--t3); font-size: 12.5px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.box { transition: background .2s, border-color .2s; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--t4); flex: none; margin-top: 3px; }
+.spin { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--t4); border-top-color: var(--accent); animation: spin 1s linear infinite; flex: none; margin-top: 4px; }
+/* looping indicators hold still (below their `animation`, which sets this too) unless the pointer is on their module: a running CSS loop makes WebKit recomposite the whole see-through window every frame */
+.spin { animation-play-state: paused; }
+.mod:hover .spin { animation-play-state: running; }
+.wait { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--accent); flex: none; margin-top: 4px; }
+@keyframes spin { to { rotate: 360deg; } }
+
+/* a module that gets small drops its secondary details first */
+@container (max-width: 300px) { .where { display: none; } .mod .in { padding: 14px; } }
+@container (max-width: 640px) { .state, .pcs { display: none; } }
+
+/* motion: rows rise in one after another; everything stops for people who ask for less motion */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.row { animation: rise .4s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--i, 0) * 30ms); }
+.head .pc.off { opacity: .4; } .item.dim .goto, .btn:disabled { opacity: .45; pointer-events: none; } .empty { color: var(--t3); padding: 6px 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::after, *::before { animation: none !important; transition: none !important; } }
+
+
+/* the crew: #crew CSS is in /dashboard/crew.css */
+body:is(.as-widget, .resting) *, body:is(.as-widget, .resting) *::before, body:is(.as-widget, .resting) *::after { animation-play-state: paused !important; }   /* folded, covered or hidden: nothing keeps moving */
+
+#toast { position: fixed; left: 50%; bottom: 36px; transform: translate(-50%, 12px); z-index: 20; background: rgba(20,20,24,.96); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; max-width: 640px;
+  display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--t1); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
+#toast.on { opacity: 1; transform: translate(-50%, 0); } #toast.on.act { pointer-events: auto; }
+#toast .t-msg { flex: 1; min-width: 0; } #toast small { display: block; color: var(--t2); font-size: 12px; margin-top: 2px; }
+#toast .t-undo { height: 28px; padding: 0 12px; border-radius: 8px; background: var(--accent); color: #1c0d07; font-size: 12.5px; font-weight: 600; flex: none; }
+#toast .t-undo:hover { filter: brightness(1.1); }
+
+/* frame modules */
+.mod.frame .in { -webkit-mask-image: none; mask-image: none; }
+.mod.frame iframe { flex: 1; min-height: 0; width: 100%; border: 0; background: transparent; display: block; }
+.mod-stopped { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--t2); text-align: center; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

@@ -1,0 +1,22 @@
+.mod.vitals .in { -webkit-mask-image: none; mask-image: none; }
+.vitals .in { padding: 0 8px; flex-direction: row; align-items: stretch; }
+.vitals .in.many { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); align-content: center; row-gap: 8px; padding: 0 4px; overflow: hidden; }
+.stat { flex: 1; min-width: 0; padding: 0 16px; display: flex; flex-direction: column; justify-content: center; }
+.vitals .in.many .stat { padding: 0 12px; border: 0; }
+.stat + .stat { border-left: 1px solid var(--line); }
+.stat .l { font-size: 12px; color: var(--t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat .l::first-letter { text-transform: uppercase; }
+.stat .v { font-size: 28px; font-weight: 300; letter-spacing: -.5px; line-height: 1.2; white-space: nowrap; }
+.vitals .in.many .stat .v { font-size: 24px; overflow: hidden; text-overflow: ellipsis; }
+.stat .v .win { margin-left: 6px; font-size: 12px; }
+.stat .v small { font-size: 13px; color: var(--t3); font-weight: 400; letter-spacing: 0; margin-left: 2px; }
+.stat .s { font-size: 12px; color: var(--t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vitals .in.short .s { display: none; } .vitals .in.short .meter { margin-bottom: 0; }
+.meter { height: 3px; border-radius: 2px; background: var(--fill); margin: 6px 0; overflow: hidden; display: flex; }
+.meter i { display: block; height: 100%; background: var(--t1); transition: width .8s ease; } .meter i + i { background: var(--t3); }
+@container (max-width: 700px) { .vitals .in:not(.multi) .stat .who { display: none; } }   /* "5 hours" and "This week" whole, rather than "Claude ·…" twice */
+@container (max-width: 340px) { .vitals .in { padding: 0 2px; } .stat { padding: 0 7px; } .stat .l { font-size: 11px; } }
+@container (max-width: 300px) { .stat .s { display: none; } .stat .v { font-size: 24px; } .stat .v small { font-size: 11px; margin-left: 1px; } }   /* room for "100 %" */
+@container (max-width: 300px) { .vitals .in.many { row-gap: 6px; } .vitals .in.many .meter { margin: 4px 0 0; } }
+@container (max-height: 96px) { .stat .s, .meter { display: none; } }
+@container (max-width: 560px) { .stat.x { display: none; } }

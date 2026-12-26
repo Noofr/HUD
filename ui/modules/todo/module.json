@@ -1,0 +1,26 @@
+{
+  "id": "todo",
+  "name": "Timeline",
+  "description": "Upcoming and overdue project milestones.",
+  "version": "1",
+  "kind": "page",
+  "entry": "module.js",
+  "style": "module.css",
+  "data": [
+    "projects"
+  ],
+  "min_h": 64,
+  "multiple": false,
+  "options": [
+    {
+      "key": "range",
+      "label": "Range",
+      "type": "select",
+      "choices": [
+        "week",
+        "month"
+      ],
+      "default": "week"
+    }
+  ]
+}

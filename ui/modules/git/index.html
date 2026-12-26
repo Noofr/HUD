@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/modules/base.css">
+<style>
+  .gitem { padding: 7px 2px; border-bottom: 1px solid var(--line); min-width: 0; }
+  .gitem:last-child { border-bottom: 0; }
+  .top { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
+  .pname { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .branch { color: var(--t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
+  .dirty { color: var(--accent); background: rgba(224,127,95,.14); }
+  .sync { font-size: 11.5px; color: var(--t2); white-space: nowrap; }
+  .subline { display: flex; align-items: center; gap: 8px; margin-top: 2px; font-size: 12px; color: var(--t3); min-width: 0; }
+  .subj { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .age { flex: none; }
+</style>
+</head>
+<body>
+<div id="out" class="body"><div class="empty">No git repositories</div></div>
+<script src="/modules/sdk.js"></script>
+<script>
+(() => {
+  const out = document.getElementById("out");
+  let opts = { dirty_only: false };
+  let lastData = null;
+
+  const toSec = (ts) => {
+    const n = Number(ts);
+    if (!Number.isFinite(n) || n <= 0) return 0;
+    return n > 1e12 ? n / 1000 : n;
+  };
+
+  const ago = (ts) => {
+    const s0 = toSec(ts);
+    if (!s0) return "";
+    const s = Math.max(0, Math.floor(Date.now() / 1000 - s0));
+    if (s < 60) return s + "s";
+    if (s < 3600) return Math.floor(s / 60) + "m";
+    if (s < 86400) return Math.floor(s / 3600) + "h";
+    return Math.floor(s / 86400) + "d";
+  };
+
+  const render = () => {
+    const all = (lastData && Array.isArray(lastData.projects)) ? lastData.projects.filter(Boolean) : [];
+    const list = opts.dirty_only ? all.filter((p) => (Number(p.dirty) || 0) > 0) : all;
+
+    if (!list.length) {
+      const msg = opts.dirty_only && all.length ? "All repositories clean" : "No git repositories";
+      out.innerHTML = `<div class="empty">${HUD.esc(msg)}</div>`;
+      return;
+    }
+
+    let html = "";
+    for (const p of list) {
+      const dirty = Number(p.dirty) || 0;
+      const ahead = Number(p.ahead) || 0;
+      const behind = Number(p.behind) || 0;
+      const ts = toSec(p.ts);
+      const syncParts = [];
+      if (ahead > 0) syncParts.push("\u2191" + ahead);
+      if (behind > 0) syncParts.push("\u2193" + behind);
+      html += `<div class="gitem">
+        <div class="top">
+          <span class="pname">${HUD.esc(p.name || "repo")}</span>
+          ${p.branch ? `<span class="mono branch">${HUD.esc(p.branch)}</span>` : ""}
+          ${dirty > 0 ? `<span class="chip dirty num">dirty ${dirty}</span>` : ""}
+          ${syncParts.length ? `<span class="sync num">${HUD.esc(syncParts.join(" "))}</span>` : ""}
+        </div>
+        ${(p.subject || ts) ? `<div class="subline">
+          <span class="subj" title="${HUD.esc(p.subject || "")}">${HUD.esc(p.subject || "")}</span>
+          ${ts ? `<span class="age num" data-ts="${HUD.esc(ts)}">${HUD.esc(ago(ts))}</span>` : ""}
+        </div>` : ""}
+      </div>`;
+    }
+    out.innerHTML = html;
+  };
+
+  HUD.every(60000, () => {
+    const els = out.querySelectorAll("[data-ts]");
+    for (const el of els) el.textContent = ago(el.dataset.ts);
+  });
+
+  HUD.ready((init) => {
+    opts = { ...opts, ...(init.opts || {}) };
+    HUD.on("git", (val) => {
+      lastData = val || { projects: [] };
+      render();
+    });
+  });
+
+  HUD.onOpts((next) => {
+    opts = { ...opts, ...(next || {}) };
+    render();
+  });
+})();
+</script>
+</body>
+</html>

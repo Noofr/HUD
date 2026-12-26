@@ -1,0 +1,43 @@
+{
+  "id": "feed",
+  "name": "Feed",
+  "description": "Display a stat or list from a local loopback JSON endpoint.",
+  "version": "1",
+  "entry": "index.html",
+  "data": ["feed"],
+  "min_h": 72,
+  "multiple": true,
+  "options": [
+    {
+      "key": "url",
+      "label": "URL (http://127.0.0.1:PORT/path, loopback only)",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "key": "path",
+      "label": "JSON path",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "key": "mode",
+      "label": "Display",
+      "type": "select",
+      "choices": ["auto", "stat", "list"],
+      "default": "auto"
+    },
+    {
+      "key": "label",
+      "label": "Label",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "key": "unit",
+      "label": "Unit",
+      "type": "text",
+      "default": ""
+    }
+  ]
+}

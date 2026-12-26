@@ -1,0 +1,123 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<script src="/no-menu.js"></script>
+<script src="/quiet-dom.js"></script>
+<title>HUD</title>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
+  iframe { position: absolute; border: 0; background: transparent; color-scheme: normal; }
+  #dash { left: 0; top: 0; width: 100%; height: 100%; z-index: 1; visibility: hidden; }
+  #widget { z-index: 2; }
+</style>
+</head>
+<body>
+<iframe id="dash" allowtransparency="true"></iframe>
+<iframe id="widget" allowtransparency="true"></iframe>
+<script type="module">
+import { createShell } from "./shell-core.js";
+import { createLive, connectWith } from "./live.js";
+const T = window.__TAURI__;
+const invoke = T.core.invoke;
+const token = location.hash.slice(1);
+const log = (line) => { try { invoke("hud_log", { line: String(line) }).catch(() => {}); } catch (e) {} };
+addEventListener("error", (e) => log("shell error: " + e.message));
+addEventListener("unhandledrejection", (e) => log("shell rejection: " + (e.reason && e.reason.message || e.reason)));
+// Diagnostics (--show-region): paint the whole page so the window region shows; outside it nothing is drawn.
+if (new URLSearchParams(location.search).has("show-region")) {
+  document.body.style.background = "rgba(255,0,40,.28)";
+  log("shell: show-region on");
+}
+
+const widgetEl = document.getElementById("widget"), dashEl = document.getElementById("dash");
+const frames = {
+  widget: {
+    show: () => { widgetEl.style.visibility = "visible"; },
+    hide: () => { widgetEl.style.visibility = "hidden"; widgetEl.style.pointerEvents = "none"; },
+    pos: () => ({ x: parseFloat(widgetEl.style.left) || 0, y: parseFloat(widgetEl.style.top) || 0, w: widgetEl.offsetWidth, h: widgetEl.offsetHeight }),
+    place: (x, y) => { widgetEl.style.left = x + "px"; widgetEl.style.top = y + "px"; },
+    resync: () => { placeWidget(); },
+    fade: (on) => { widgetEl.style.pointerEvents = on ? "auto" : "none"; try { widgetEl.contentWindow.hudFade && widgetEl.contentWindow.hudFade(on); } catch (e) { log("fade: " + e); } },
+    cover: (on) => { try { widgetEl.contentWindow?.hudCovered?.(on); } catch (e) { log("cover widget: " + e); } },
+  },
+  dash: {
+    show: () => { dashEl.style.visibility = "visible"; },
+    hide: () => { dashEl.style.visibility = "hidden"; },
+    mode: () => { try { const w = dashEl.contentWindow; if (w.hudFlying && w.hudFlying()) return "flying"; return w.hudMode && w.hudMode(); } catch (e) { return undefined; } },
+    morph: (to) => { try { dashEl.contentWindow.hudMorph && dashEl.contentWindow.hudMorph(to); } catch (e) { log("morph: " + e); } },
+    cover: (on) => { try { dashEl.contentWindow?.hudCovered?.(on); } catch (e) { log("cover dash: " + e); } },
+  },
+};
+const shell = createShell({ invoke, frames });
+window.hudCovered = (on) => shell.setCovered(on);
+
+async function placeWidget() {
+  try {
+    const r = await invoke("widget_rect");
+    Object.assign(widgetEl.style, { left: r.x + "px", top: r.y + "px", width: r.w + "px", height: r.h + "px" });
+    // Diagnostics: where the iframe really landed, in CSS px, against the scale and window size.
+    const b = widgetEl.getBoundingClientRect(), n = (v) => Math.round(v * 100) / 100;
+    log(`shell: placeWidget reply ${JSON.stringify(r)} iframe ${n(b.left)},${n(b.top)} ${n(b.width)}x${n(b.height)} dpr ${devicePixelRatio} inner ${innerWidth}x${innerHeight} screen ${screenX},${screenY}`);
+  } catch (e) { log("widget_rect: " + e); }
+}
+let lastCompact;
+const hudHost = { async call(name, args, from) {
+  const res = await shell.call(name, args, from);
+  if (name === "save_settings" && res && typeof res === "object" && res.compact !== undefined) {
+    const changed = lastCompact !== undefined && res.compact !== lastCompact;
+    lastCompact = res.compact;
+    if (changed) await placeWidget();
+  }
+  return res;
+} };
+window.hudHost = hudHost;
+window.hudLive = createLive({ connect: connectWith(token) });   // both pages share it (ui/live.js)
+addEventListener("resize", placeWidget);
+
+const loaded = { widget: false, dash: false };
+const frameLoaded = (which, el) => el.addEventListener("load", () => {
+  const href = el.contentWindow && el.contentWindow.location.href;
+  if (!href || href === "about:blank") return;
+  loaded[which] = true;
+  if (which === "widget") shell.onWidgetLoaded();
+  else if (which === "dash") shell.onDashLoaded();
+  if (loaded.widget && loaded.dash) shell.onFramesLoaded();
+});
+frameLoaded("widget", widgetEl);
+frameLoaded("dash", dashEl);
+
+async function firstState() {
+  for (;;) {
+    try {
+      const r = await fetch("/api/state", { headers: { "X-HUD-Token": token } });
+      if (r.ok) return;
+      log("state: HTTP " + r.status);
+    } catch (e) { log("state: " + e); }
+    await new Promise((res) => setTimeout(res, 1000));
+  }
+}
+
+(async () => {
+  try { await T.event.listen("view", (ev) => shell.onView(ev.payload.state)); } catch (e) { log("view listen failed: " + e); }
+  let view = "widget";
+  try {
+    const s = await invoke("get_settings");
+    lastCompact = s.compact;
+    if (s.view === "dashboard") view = "dashboard";
+  } catch (e) { log("get_settings: " + e); }
+  try {
+    // Rust's machine is the truth; a transition in progress shows its starting frame
+    const v = await invoke("view_state");
+    view = v === "dashboard" || v === "opening" ? "dashboard" : "widget";
+  } catch (e) { log("view_state: " + e); }
+  await placeWidget();
+  shell.onView(view);
+  widgetEl.src = "index.html#" + token;
+  dashEl.src = "dashboard.html#" + token;
+  await firstState();
+  shell.onFirstState();
+})();
+</script>
+</body>
+</html>

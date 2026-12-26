@@ -1,0 +1,6 @@
+.tlh { font-size: 11px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; color: var(--t3); margin: 12px 0 2px; } .tlh:first-child { margin-top: 0; }
+.row.tl { cursor: pointer; } .row.tl:hover .box { border-color: var(--t2); } .row.tl a { color: inherit; cursor: pointer; } .row.tl a:hover { color: var(--t1); text-decoration: underline; }
+.undo { flex: none; font-size: 12px; font-weight: 600; color: var(--accent); padding: 2px 6px; }
+.todo .row { cursor: pointer; transition: opacity .3s; } .todo .row:hover .box { border-color: var(--t2); }
+.row.tick { opacity: .45; } .row.tick .m div { text-decoration: line-through; } .row.tick .box { background: var(--t1); border-color: var(--t1); }
+.tlh.late { color: #ff8a7a; }

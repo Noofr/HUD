@@ -1,0 +1,91 @@
+/* needs you */
+.mod.need::before { background: linear-gradient(rgb(var(--acc-rgb) / .13), rgb(var(--acc-rgb) / .05)), rgba(7,7,10,var(--dash)); }
+.need h2 { color: var(--accent); }
+.need .t { font-size: 16px; font-weight: 600; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.need .c { color: var(--t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 14px; }
+.btns { display: flex; gap: 8px; flex: none; } .btns .btn { flex: 1; height: 36px; }
+.need .c.plan { white-space: pre-wrap; text-overflow: clip; flex: 1 1 auto; min-height: 0; overflow-y: auto; font-size: 12px; color: var(--t2); }
+.need.ask .c, .need.ask .btns, .need:not(.ask) .pqs { display: none; }
+.need.rich .c, .need.rich .btns, .need:not(.rich) .pcard { display: none; }
+.need.rich .t { font-size: 12px; font-weight: 500; color: var(--t2); margin-bottom: 4px; }
+/* always drawn, which a Mac does not do by itself: a command must not look complete where it goes on */
+.need ::-webkit-scrollbar { width: 6px; }
+.need ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .28); border-radius: 3px; }
+/* Kind-specific permission cards (ui/perm-card.js) */
+.need .pcard { flex: 0 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; margin: 2px -4px 0; padding: 0 4px 12px; }
+.need .pc { min-width: 0; }
+.need .pc-title { font-size: 15px; font-weight: 600; color: var(--t1); line-height: 1.3; }
+.need .pc-risks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.need .pc-risk { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 99px;
+  background: rgba(232, 179, 90, .18); border: 1px solid rgba(232, 179, 90, .42); color: #E8B35A; }
+.need .pc-fields { margin-top: 10px; display: grid; gap: 8px; min-width: 0; }
+.need .pc-field { min-width: 0; }
+.need .pc-k { font-size: 11px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: var(--t3); margin-bottom: 3px; }
+.need .pc-v { color: var(--t1); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; -webkit-user-select: text; user-select: text; }
+.need .pc-v.mono { background: rgba(0, 0, 0, .32); border-radius: 9px; padding: 7px 10px; font-size: 12px; color: var(--t1); max-height: 120px; overflow-y: auto; }
+.need .pc-plan-text { background: rgba(0, 0, 0, .28); border-radius: 9px; padding: 8px 10px; font-size: 12.5px; line-height: 1.45; color: var(--t2); max-height: 260px; overflow-y: auto; }
+.need .pc-diff { margin-top: 10px; background: rgba(0, 0, 0, .32); border-radius: 9px; padding: 7px 9px; max-height: 150px; overflow-y: auto; -webkit-user-select: text; user-select: text; font-size: 12px; }
+.need .pc-diff > div { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; padding: 1px 5px; border-radius: 4px; }
+.need .pc-del { background: rgba(242, 147, 138, .13); color: var(--down); min-height: 1.35em; }
+.need .pc-add { background: rgba(143, 214, 164, .13); color: var(--up); min-height: 1.35em; }
+.need .pc-sign { display: inline-block; width: 13px; opacity: .85; -webkit-user-select: none; user-select: none; }
+.need .pc-more { color: var(--t3); font-style: italic; padding-top: 3px; }
+.need .pc-note { margin-top: 8px; color: var(--accent); font-size: 12px; }
+.need .pc-btns { display: flex; gap: 8px; margin-top: 12px; }
+/* Deny and Allow stay in sight, and the request fades out above them. Not in a lower tile: it would show only them, and not what they allow */
+@container (min-height: 240px) {
+  .need .pc-btns { position: sticky; bottom: 0; }
+  .need .pc-body { --end: calc(100% - var(--under, 0px)); --fade: linear-gradient(#000 calc(var(--end) - min(16px, var(--under, 0px))), transparent var(--end)); -webkit-mask-image: var(--fade); mask-image: var(--fade); }
+}
+.need .pc-btn { border-radius: 9px; font-weight: 600; font-size: 13px; transition: background .15s, transform .1s, filter .15s; }
+.need .pc-btn:active { transform: scale(.96); }
+.need .pc-btn:disabled { opacity: .45; pointer-events: none; }
+.need .pc-allow { flex: 1; height: 36px; padding: 0 14px; background: var(--accent); color: #1c0d07; }
+.need .pc-allow:hover { filter: brightness(1.1); }
+.need .pc-deny { flex: 1; height: 36px; padding: 0 14px; background: var(--fill); color: var(--t1); }
+.need .pc-deny:hover { background: rgba(255, 255, 255, .13); }
+.need .pc-always { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.need .pc-always-btn { width: 100%; padding: 8px 11px; text-align: left; background: var(--fill); border: 1px solid var(--line);
+  color: var(--t1); display: flex; flex-direction: column; gap: 2px; white-space: normal; overflow-wrap: anywhere; }
+.need .pc-always-btn:hover { background: rgba(255, 255, 255, .12); }
+.need .pc-al-lbl { font-weight: 600; font-size: 12.5px; color: var(--t1); }
+.need .pc-al-det { font-size: 11.5px; font-weight: 400; color: var(--t2); }
+.need .pc-reason-bar { margin-top: 6px; display: flex; justify-content: flex-end; }
+.need .pc-reason-toggle { background: none; color: var(--t3); font-size: 12px; padding: 2px 4px; }
+.need .pc-reason-toggle:hover { color: var(--t1); }
+.need .pc-reason-box { margin-top: 6px; }
+.need .pc-reason-box[hidden] { display: none; }
+.need .pc-reason-in { width: 100%; resize: vertical; min-height: 48px; max-height: 120px; border-radius: 9px; border: 1px solid var(--line);
+  background: rgba(0, 0, 0, .32); color: var(--t1); font: inherit; font-size: 12.5px; padding: 7px 10px; outline: none; -webkit-user-select: text; user-select: text; }
+.need .pc-reason-in:focus { border-color: var(--accent); }
+.need .pc-reason-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.need .pc-reason-cnt { color: var(--t3); font-size: 11.5px; }
+.need .pc-deny-send { height: 30px; padding: 0 12px; background: rgba(242, 147, 138, .22); color: var(--t1); font-size: 12.5px; }
+.need .pc-deny-send:hover { background: rgba(242, 147, 138, .35); }
+/* the scroll bar of a list stands in the tile's margin, clear of the words beside it; its room is always kept, so that nothing moves when it comes */
+.need .lv, .need .pq-list { overflow-y: scroll; margin-right: -12px; padding-right: 6px; }
+/* AskUserQuestion: its own answers as buttons */
+.need .pqs { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin: 4px -4px 0; padding: 0 4px; }
+.need .pq-list { flex: 0 1 auto; min-height: 0; }
+.need .pq { margin-bottom: 12px; }
+.need .pq-q { color: var(--t1); margin-bottom: 7px; -webkit-user-select: text; user-select: text; }
+.need .pq-h { font-size: 11px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: var(--accent); margin-right: 8px; }
+.need .pq-m { color: var(--t3); font-size: 12px; }
+.need .pq-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.need .pq-opt { min-height: 32px; padding: 6px 12px; border-radius: 9px; background: var(--fill); color: var(--t1); font-size: 13px; text-align: left; transition: background .15s, transform .1s; }
+.need .pq-opt:hover { background: rgba(255,255,255,.12); } .need .pq-opt:active { transform: scale(.97); }
+.need .pq-opt.on { background: var(--accent); color: #1c0d07; font-weight: 600; }
+.need .pq-opt small { display: block; margin-top: 1px; font-size: 11.5px; font-weight: 400; opacity: .75; }
+.need .pq-act { display: flex; align-items: center; gap: 8px; flex: none; padding-top: 4px; }
+.need .pq-term { flex: 1; text-align: left; color: var(--t3); font-size: 12px; } .need .pq-term:hover { color: var(--t1); }
+.need .pq-send { width: 110px; height: 36px; border-radius: 9px; background: var(--accent); color: #1c0d07; font-weight: 600; font-size: 13px; }
+.need .pq-send:disabled { opacity: .35; pointer-events: none; }
+.need .pq-note { margin: -4px 0 8px; color: var(--accent); font-size: 12px; }
+.mod.need.clear::before { background: rgba(7,7,10,var(--dash)); } .need.clear .in { justify-content: center; } .need.clear .in > * { display: none; }
+.need.clear .in::before { content: "Nothing running"; color: var(--t3); }
+.need.idle .t, .need.idle .c, .need.idle .pqs, .need.idle .pcard, .need.idle .btns { display: none; }
+.need .t, .need .btns, .need .c:not(.plan) { flex: none; }   /* the session list below gives way, not the request */
+.need .lsum { margin-left: auto; font-weight: 500; color: var(--t3); font-size: 12px; }
+.need .lv { flex: 1 1 auto; min-height: 0; margin-top: 4px; } .need:not(.idle) .lv { flex-shrink: 99; border-top: 1px solid; border-image: linear-gradient(90deg, var(--line) calc(100% - 12px), transparent 0) 1; margin-top: 12px; }   /* the line ends where the words do */
+.need .lv .row.req .m div { color: var(--accent); } .need .lv .row .btn { height: 26px; padding: 0 10px; font-size: 12px; flex: none; }
+.need.ping { animation: ping 1.1s ease-out 2; } @keyframes ping { from { box-shadow: 0 0 0 0 rgb(var(--acc-rgb) / .55); } to { box-shadow: 0 0 0 16px rgb(var(--acc-rgb) / 0); } }

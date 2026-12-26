@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="/no-menu.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up HUD</title>
+<link rel="stylesheet" href="/setup/setup.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="nav" aria-label="Setup steps">
+    <div class="brand">
+      <img src="/logo.svg" alt="" width="36" height="36">
+      <h1>HUD</h1>
+      <p class="sub">Setup</p>
+    </div>
+    <ol id="stepList" class="steps"></ol>
+  </aside>
+  <main class="stage">
+    <div id="stepBody" class="content"></div>
+    <div id="stepFeedback" class="feedback" aria-live="polite"></div>
+    <footer id="stepFoot" class="foot"></footer>
+  </main>
+</div>
+<script type="module" src="/setup/main.js"></script>
+</body>
+</html>

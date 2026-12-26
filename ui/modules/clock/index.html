@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/modules/base.css">
+<style>
+  .clock-wrap { display: flex; flex-direction: column; height: 100%; min-height: 0; justify-content: center; gap: 6px; }
+  .clock-wrap.has-zones { justify-content: flex-start; }
+  .local { flex: none; padding: 0 2px; }
+  .time { font-size: clamp(22px, 14vw, 38px); font-weight: 300; letter-spacing: -.02em; line-height: 1.08; white-space: nowrap; }
+  .date { font-size: 12px; color: var(--t3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .zones { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; border-top: 1px solid var(--line); padding-top: 2px; }
+  .zones::-webkit-scrollbar { display: none; }
+  .zrow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 4px 2px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .zrow:last-child { border-bottom: 0; }
+  .zname { color: var(--t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .ztime { flex: none; color: var(--t1); }
+  @media (max-height: 84px) {
+    .time { font-size: 24px; }
+    .date { font-size: 11px; margin-top: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="wrap" class="clock-wrap">
+  <div class="local">
+    <div id="time" class="time num"></div>
+    <div id="date" class="date"></div>
+  </div>
+  <div id="zones" class="zones" hidden></div>
+</div>
+<script src="/modules/sdk.js"></script>
+<script>
+(() => {
+  const wrap = document.getElementById("wrap");
+  const timeEl = document.getElementById("time");
+  const dateEl = document.getElementById("date");
+  const zonesEl = document.getElementById("zones");
+
+  let opts = { zones: "", seconds: false, hour12: "auto" };
+  let timeOpts = null;
+  let zoneList = [];
+
+  const hour12Opt = () => opts.hour12 === "12" ? true : opts.hour12 === "24" ? false : undefined;
+
+  const zoneLabel = (tz) => {
+    const part = tz.split("/").pop() || tz;
+    return part.replace(/_/g, " ");
+  };
+
+  const rebuildFormatters = () => {
+    const h12 = hour12Opt();
+    const tOpts = { hour: "numeric", minute: "2-digit", ...(opts.seconds ? { second: "2-digit" } : {}), ...(h12 !== undefined ? { hour12: h12 } : {}) };
+    timeOpts = tOpts;
+
+    zoneList = [];
+    const raw = String(opts.zones || "").split(",").map((s) => s.trim()).filter(Boolean);
+    for (const tz of raw) {
+      try {
+        const fmt = new Intl.DateTimeFormat(undefined, { ...tOpts, timeZone: tz });
+        zoneList.push({ label: zoneLabel(tz), fmt });
+      } catch (_) {
+        // skip invalid IANA time zone
+      }
+    }
+
+    zonesEl.hidden = zoneList.length === 0;
+    wrap.classList.toggle("has-zones", zoneList.length > 0);
+    if (zoneList.length) {
+      zonesEl.innerHTML = zoneList
+        .map((z, i) => `<div class="zrow"><span class="zname">${HUD.esc(z.label)}</span><span class="ztime num" data-z="${i}"></span></div>`)
+        .join("");
+    } else {
+      zonesEl.innerHTML = "";
+    }
+    tick();
+  };
+
+  const tick = () => {
+    if (!timeOpts) return;
+    const now = new Date();
+    // a formatter that is kept would stay in the time zone it was made in
+    timeEl.textContent = now.toLocaleTimeString(undefined, timeOpts);
+    dateEl.textContent = now.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+    if (zoneList.length) {
+      const els = zonesEl.querySelectorAll("[data-z]");
+      for (const el of els) {
+        const z = zoneList[Number(el.dataset.z)];
+        if (z) el.textContent = z.fmt.format(now);
+      }
+    }
+  };
+
+  HUD.ready((init) => {
+    opts = { ...opts, ...(init.opts || {}) };
+    rebuildFormatters();
+    HUD.every(1000, tick);
+  });
+
+  HUD.onOpts((next) => {
+    opts = { ...opts, ...(next || {}) };
+    rebuildFormatters();
+  });
+})();
+</script>
+</body>
+</html>

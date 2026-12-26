@@ -1,0 +1,31 @@
+{
+  "id": "clock",
+  "name": "Clock",
+  "description": "Local time, date and optional world time zones.",
+  "version": "1",
+  "entry": "index.html",
+  "data": [],
+  "min_h": 72,
+  "multiple": true,
+  "options": [
+    {
+      "key": "zones",
+      "label": "Time zones",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "key": "seconds",
+      "label": "Seconds",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "hour12",
+      "label": "Clock format",
+      "type": "select",
+      "choices": ["auto", "12", "24"],
+      "default": "auto"
+    }
+  ]
+}

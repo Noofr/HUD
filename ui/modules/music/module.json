@@ -1,0 +1,15 @@
+{
+  "id": "music",
+  "name": "Music",
+  "description": "Now playing record player and playback controls.",
+  "version": "1",
+  "kind": "page",
+  "entry": "module.js",
+  "style": "module.css",
+  "data": [
+    "media"
+  ],
+  "min_h": 96,
+  "multiple": false,
+  "options": []
+}

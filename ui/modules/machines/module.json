@@ -1,0 +1,11 @@
+{
+  "id": "machines",
+  "name": "Machines",
+  "description": "Online status, active sessions and usage across paired machines.",
+  "version": "1",
+  "entry": "index.html",
+  "data": ["state"],
+  "min_h": 72,
+  "multiple": false,
+  "options": []
+}

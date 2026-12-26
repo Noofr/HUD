@@ -1,0 +1,16 @@
+{
+  "id": "resume",
+  "name": "Projects",
+  "description": "Recent projects, stage, next step, and resume.",
+  "version": "1",
+  "kind": "page",
+  "entry": "module.js",
+  "style": "module.css",
+  "data": [
+    "projects",
+    "history"
+  ],
+  "min_h": 64,
+  "multiple": false,
+  "options": []
+}

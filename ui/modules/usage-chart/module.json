@@ -1,0 +1,19 @@
+{
+  "id": "usage-chart",
+  "name": "Usage chart",
+  "description": "Hourly token burn over the last 24 hours or 7 days.",
+  "version": "1",
+  "entry": "index.html",
+  "data": ["usage_series", "state"],
+  "min_h": 150,
+  "multiple": false,
+  "options": [
+    {
+      "key": "range",
+      "label": "Range",
+      "type": "select",
+      "choices": ["24 hours", "7 days"],
+      "default": "24 hours"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+/* add-ons section in the drawer and the install dialog */
+.ad-sec { display: grid; gap: 8px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.ad-from { display: flex; gap: 6px; align-items: center; }
+.ad-from input { flex: 1; min-width: 0; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: rgba(0, 0, 0, .36); color: var(--t1); padding: 0 9px; font: inherit; font-size: 12.5px; outline: none; }
+.ad-from input:focus { border-color: var(--accent); }
+.ad-from input::placeholder { color: var(--t3); }
+.ad-from .btn { height: 30px; padding: 0 11px; font-size: 12px; border-radius: 8px; flex: none; }
+
+.ad-card { padding: 9px 10px; border-radius: 12px; background: var(--fill); border: 1px solid var(--line); display: grid; gap: 5px; }
+.ad-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ad-name { font-size: 13px; font-weight: 600; color: var(--t1); }
+.ad-ver { font-size: 11.5px; color: var(--t3); }
+.ad-from-txt, .ad-blocked { font-size: 11.5px; color: var(--t2); line-height: 1.35; overflow-wrap: anywhere; }
+.ad-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.ad-acts .btn { height: 26px; padding: 0 9px; font-size: 12px; border-radius: 7px; }
+.ad-confirm { display: grid; gap: 6px; padding-top: 6px; border-top: 1px solid var(--line); font-size: 12px; color: var(--t1); line-height: 1.35; }
+.btn.ad-danger { background: rgba(242, 147, 138, .18); color: var(--down); }
+.btn.ad-danger:hover { background: rgba(242, 147, 138, .28); }
+.ad-err { font-size: 12px; color: var(--down); line-height: 1.35; overflow-wrap: anywhere; }
+
+/* install screen dialog */
+.ad-backdrop { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(6, 7, 10, .62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.ad-backdrop[hidden] { display: none; }
+.ad-dlg { width: min(460px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .28) transparent; border-radius: 18px; background: rgba(14, 14, 18, .96); border: 1px solid var(--line); padding: 20px; display: grid; gap: 14px; color: var(--t1); }
+.ad-dlg-title { font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.ad-dlg-desc { font-size: 12.5px; color: var(--t2); line-height: 1.4; overflow-wrap: anywhere; }
+.ad-dlg-rows { display: grid; gap: 10px; padding: 12px; border-radius: 12px; background: var(--fill); border: 1px solid var(--line); }
+.ad-dlg-row { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: baseline; font-size: 13px; }
+.ad-dlg-k { color: var(--t3); font-size: 12px; font-weight: 600; }
+.ad-dlg-v { color: var(--t1); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; overflow-wrap: anywhere; }
+.ad-list-item { display: inline-flex; align-items: center; gap: 5px; }
+.ad-new { font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 1px 6px; border-radius: 99px; background: rgb(var(--acc-rgb) / .2); color: var(--accent); }
+.ad-dlg-notes { display: grid; gap: 6px; font-size: 12.5px; color: var(--t2); line-height: 1.45; }
+.ad-dlg-acts { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }

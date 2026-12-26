@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/modules/base.css">
+<style>
+  .stats { flex-wrap: wrap; gap: 8px 0; }
+  .stat { min-width: 110px; }
+  .stat .v.hot { color: var(--accent); }
+  .subrow { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
+  .mmini { flex: 1; height: 3px; border-radius: 2px; background: var(--fill); overflow: hidden; min-width: 28px; }
+  .mmini i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+  @media (max-width: 239px) {
+    .stats { flex-direction: column; align-items: stretch; justify-content: center; gap: 6px; }
+    .stat { padding: 0 2px; }
+    .stat + .stat { border-left: 0; border-top: 1px solid var(--line); padding-top: 6px; }
+    .stat .v { font-size: 20px; }
+    .meter { margin: 4px 0; }
+  }
+  @media (max-height: 92px) {
+    .stat { padding: 0 8px; }
+    .stat .v { font-size: 20px; line-height: 1.1; }
+    .meter { margin: 3px 0; }
+  }
+</style>
+</head>
+<body>
+<div id="out" class="body"><div class="empty">Waiting for usage…</div></div>
+<script src="/modules/sdk.js"></script>
+<script>
+(() => {
+  const out = document.getElementById("out");
+  let opts = { mode: "combined" };
+  let lastState = null;
+
+  const fmtTok = (n) => {
+    const v = Math.max(0, Number(n) || 0);
+    if (v >= 1e9) return (v / 1e9).toFixed(1) + "B";
+    if (v >= 1e6) return (v / 1e6).toFixed(1) + "M";
+    if (v >= 1e3) return (v / 1e3).toFixed(0) + "k";
+    return String(Math.round(v));
+  };
+
+  const getWeighted = (bucket) => Math.max(0, Number(bucket && bucket.weighted) || 0);
+
+  const resetIn = (iso) => { const s = (Date.parse(iso) - Date.now()) / 1000; return !(s > 0) ? "" : "resets in " + (s < 3600 ? `${Math.ceil(s / 60)}m` : s < 86400 ? `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m` : `${Math.floor(s / 86400)}d ${Math.floor((s % 86400) / 3600)}h`); };
+
+  const renderCombined = (byMachine, budgets, limits) => {
+    const windows = [
+      ["five_hour", "5 hours"],
+      ["week", "7 days"]
+    ];
+    let html = '<div class="stats">';
+    for (const [key, label] of windows) {
+      let total = 0;
+      for (const u of Object.values(byMachine)) {
+        total += getWeighted(u && u[key]);
+      }
+      const cap = Number(budgets && budgets[key]) || 0, real = limits && limits[key];
+      if (real) {
+        const pct = Math.min(100, Math.max(0, Number(real.pct) || 0));
+        html += `<div class="stat">
+          <div class="l">${HUD.esc(label)}</div>
+          <div class="v num${pct > 85 ? " hot" : ""}">${Math.round(pct)}<small>%</small></div>
+          <div class="meter"><i style="width:${pct.toFixed(1)}%"></i></div>
+          <div class="s num">${HUD.esc(resetIn(real.resets_at) || fmtTok(total) + " tokens")}</div>
+        </div>`;
+      } else if (cap > 0) {
+        const pct = Math.min(100, Math.max(0, (total / cap) * 100));
+        html += `<div class="stat">
+          <div class="l">${HUD.esc(label)}</div>
+          <div class="v num${pct > 85 ? " hot" : ""}">${Math.round(pct)}<small>%</small></div>
+          <div class="meter"><i style="width:${pct.toFixed(1)}%"></i></div>
+          <div class="s num">${HUD.esc(fmtTok(total))} / ${HUD.esc(fmtTok(cap))}</div>
+        </div>`;
+      } else {
+        html += `<div class="stat">
+          <div class="l">${HUD.esc(label)}</div>
+          <div class="v num">${HUD.esc(fmtTok(total))}</div>
+          <div class="s">weighted tokens</div>
+        </div>`;
+      }
+    }
+    html += "</div>";
+    out.className = "body";
+    out.style.display = "flex";
+    out.innerHTML = html;
+  };
+
+  const renderPerMachine = (byMachine, budgets) => {
+    const entries = Object.entries(byMachine);
+    out.style.display = "";
+    if (!entries.length) {
+      out.innerHTML = '<div class="empty">No usage data</div>';
+      return;
+    }
+    const cap5 = Number(budgets && budgets.five_hour) || 0;
+    const capW = Number(budgets && budgets.week) || 0;
+    let html = "";
+    for (const [name, u] of entries) {
+      const w5 = getWeighted(u && u.five_hour);
+      const ww = getWeighted(u && u.week);
+      const p5 = cap5 > 0 ? Math.min(100, (w5 / cap5) * 100) : null;
+      const pw = capW > 0 ? Math.min(100, (ww / capW) * 100) : null;
+      const label5 = p5 !== null ? `5h ${Math.round(p5)}% (${fmtTok(w5)})` : `5h ${fmtTok(w5)}`;
+      const labelW = pw !== null ? `7d ${Math.round(pw)}% (${fmtTok(ww)})` : `7d ${fmtTok(ww)}`;
+      html += `<div class="row">
+        <div class="m">
+          <div>${HUD.esc(name)}</div>
+          <small class="num">${HUD.esc(label5)} · ${HUD.esc(labelW)}</small>
+          ${p5 !== null ? `<div class="subrow"><div class="mmini"><i style="width:${p5.toFixed(1)}%"></i></div></div>` : ""}
+        </div>
+      </div>`;
+    }
+    out.innerHTML = html;
+  };
+
+  const render = () => {
+    if (!lastState) return;
+    const byMachine = (lastState.usage_by_machine && Object.keys(lastState.usage_by_machine).length)
+      ? lastState.usage_by_machine
+      : (lastState.usage ? { [lastState.machine || "local"]: lastState.usage } : {});
+    const budgets = lastState.budgets || null;
+    if (opts.mode === "per machine") {
+      renderPerMachine(byMachine, budgets);
+    } else {
+      renderCombined(byMachine, budgets, lastState.limits || null);
+    }
+  };
+
+  HUD.ready((init) => {
+    opts = { ...opts, ...(init.opts || {}) };
+    HUD.on("state", (val) => {
+      lastState = val || {};
+      render();
+    });
+  });
+
+  HUD.onOpts((next) => {
+    opts = { ...opts, ...(next || {}) };
+    render();
+  });
+})();
+</script>
+</body>
+</html>

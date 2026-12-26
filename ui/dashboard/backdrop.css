@@ -1,0 +1,12 @@
+/* lava-lamp glow: one gradient, cut down to the inside of the modules so the gaps stay desktop. It sits above the glass fill
+   (which would otherwise swallow it) and below the content; strength and blend suit the wallpaper behind (glow-tone.js) */
+#bg { position: fixed; inset: 0; pointer-events: none; opacity: 0; }   /* drawn off-stage; each module shows its own piece of it */
+/* a layer of its own (will-change): without one, every step of the glow repaints the whole module, text included */
+.mod canvas.glow { will-change: transform; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; opacity: calc(var(--glow-op) * var(--glow, 0)); mix-blend-mode: var(--glow-blend); pointer-events: none; }
+body.as-widget .glow { opacity: 0; }
+
+.dashop { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border-radius: 9px; color: var(--t2); font-size: 13px; white-space: nowrap; transition: color .15s, background .15s; } .dashop:hover { color: var(--t1); background: var(--fill); }
+.dashop input { -webkit-appearance: none; appearance: none; width: 84px; height: 3px; margin: 0; border-radius: 2px; background: rgba(255,255,255,.18); outline: none; cursor: pointer; }
+.dashop input::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--t1); border: 0; }
+.bgpick { height: 32px; padding: 0 8px; border-radius: 9px; border: 0; background: transparent; color: var(--t2); font: inherit; font-size: 13px; cursor: pointer; outline: none; color-scheme: dark; transition: color .15s, background .15s; }
+.bgpick:hover { color: var(--t1); background: var(--fill); } .bgpick option { background: #141418; color: var(--t1); }

@@ -1,0 +1,16 @@
+{
+  "id": "vitals",
+  "name": "System and usage",
+  "description": "Processor, memory, and agent usage meters.",
+  "version": "1",
+  "kind": "page",
+  "entry": "module.js",
+  "style": "module.css",
+  "data": [
+    "system",
+    "state"
+  ],
+  "min_h": 72,
+  "multiple": false,
+  "options": []
+}

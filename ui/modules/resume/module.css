@@ -1,0 +1,41 @@
+.mod.resume .in { -webkit-mask-image: none; mask-image: none; }
+.last { padding: 16px; border-radius: 14px; background: var(--fill); margin-bottom: 8px; flex: none; }
+.last .k { font-size: 12px; color: var(--t3); margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; }
+.last .p { font-size: 24px; font-weight: 600; letter-spacing: -.3px; line-height: 1.15; padding-bottom: .15em; margin-bottom: -.15em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.last .d { color: var(--t2); margin: 4px 0 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.last .a { display: flex; gap: 8px; }
+.steps { height: 3px; border-radius: 2px; background: var(--fill); margin: 0 0 14px; overflow: hidden; } .steps i { display: block; height: 100%; background: var(--t1); border-radius: 2px; position: relative; overflow: hidden; transition: width .5s cubic-bezier(.2,.8,.2,1); }
+.steps.live i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--accent), transparent); transform: translateX(-100%); animation: sweep 2.4s ease-in-out infinite; }   /* work in progress */
+@keyframes sweep { to { transform: translateX(100%); } }
+.list { margin: 0 -12px; }                                   /* rows are wider than the text column so their highlight has room for round corners */
+.item { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 12px; cursor: pointer; position: relative; transition: background .15s; }
+.item + .item::before { content: ""; position: absolute; left: 12px; right: 12px; top: 0; height: 1px; background: var(--line); transition: opacity .15s; }
+.item:hover { background: rgba(255,255,255,.055); } .item:hover::before, .item:hover + .item::before { opacity: 0; }
+.item .m { flex: 1; min-width: 0; }
+.item .m b { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item .m span { display: block; color: var(--t2); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item .r { text-align: right; flex: none; transition: opacity .15s; } .item .r div { font-size: 12px; color: var(--t3); white-space: nowrap; }
+.item .r .w { color: var(--t2); }
+/* the action sits over the date, as a proper button, and fades in */
+.item .goto { position: absolute; right: 50px; top: 50%; transform: translateY(-50%); height: 30px; padding: 0 13px; border-radius: 9px; background: rgba(255,255,255,.12); color: var(--t1);
+  font-size: 13px; font-weight: 600; line-height: 30px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.item:hover .goto { opacity: 1; } .item:hover .r { opacity: 0; }
+.item .x { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; border-radius: 9px; background: rgba(255,255,255,.08); color: var(--t2); font-size: 16px; line-height: 30px; opacity: 0; transition: opacity .15s, background .15s; }
+.item:hover .x { opacity: 1; } .item .x:hover { background: rgba(255,255,255,.18); color: var(--t1); }
+.stage { appearance: none; -webkit-appearance: none; field-sizing: content; border: 0; margin-left: 6px; padding: 2px 8px; border-radius: 99px; background: rgb(var(--acc-rgb) / .18); color: var(--accent); font-family: inherit; font-size: 11px; letter-spacing: .5px; vertical-align: 3px; cursor: pointer; }
+.stage.none { background: var(--fill); color: var(--t3); letter-spacing: 0; font-weight: 500; }
+.last .p.pr { display: flex; align-items: center; gap: 4px; } .last .p.pr span { min-width: 0; padding-bottom: .15em; margin-bottom: -.15em; overflow: hidden; text-overflow: ellipsis; } .last .p .stage { flex: none; }
+.nx { cursor: text; } .nx:hover { color: var(--t1); }
+.nxe { width: 100%; font: inherit; font-size: 13px; color: var(--t1); background: var(--fill); border: 1px solid var(--line); border-radius: 7px; padding: 3px 7px; margin: 1px 0; outline: none; }
+.due { color: var(--t2); } .due.late { color: #ff8a7a; }
+.steps.pm { width: 64px; margin: 6px 0 0 auto; height: 3px; }
+.last .ms { margin: -6px 0 14px; display: grid; gap: 5px; font-size: 13px; color: var(--t2); } .last .ms div { display: flex; gap: 8px; align-items: center; white-space: nowrap; overflow: hidden; } .last .ms .mt { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .last .ms .due { flex: none; } .last .ms .box { margin-top: 0; }
+.item.proj .goto { font-size: 12px; font-weight: 600; }
+.flash { animation: flash 1.5s ease-out; } @keyframes flash { from { box-shadow: inset 0 0 0 1px var(--accent); } to { box-shadow: inset 0 0 0 1px transparent; } }
+.unhide { display: block; margin: 10px auto 4px; color: var(--t3); font-size: 12px; } .unhide:hover { color: var(--t1); }
+.live-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: 7px; transform: translateY(-2px); animation: breathe 2.4s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: .35; } }
+.live-dot, .steps.live i::after { animation-play-state: paused; }
+.mod:hover .live-dot, .mod:hover .steps.live i::after { animation-play-state: running; }
+.item, .last { animation: rise .4s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--i, 0) * 30ms); }
+@container (max-width: 300px) { .item .r, .item .goto, .last .a .quiet { display: none; } .last .p { font-size: 19px; } }

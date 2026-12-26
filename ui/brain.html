@@ -1,0 +1,1099 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="/no-menu.js"></script>
+<script src="/quiet-dom.js"></script>
+<script src="/modules/sdk.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brain</title>
+<style>
+  :root { --bg: #0B0B0E; --text: #ECE9E4; --muted: #A6A199; --faint: #969189; --accent: #D97757; --line: rgba(255,255,255,.09); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
+    font: 12.5px/1.4 system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", sans-serif; -webkit-user-select: none; user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; }
+  canvas.drag { cursor: grabbing; } canvas.point { cursor: pointer; }
+  .hud { position: fixed; left: 26px; top: 20px; pointer-events: none; }
+  .hud h1 { font-size: 12px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .hud p { color: var(--faint); margin-top: 4px; font-size: 12px; max-width: 420px; }
+  /* one line per project: the legend widens to fit the longest name and size (up to a cap), then names ellipsize; sizes never wrap */
+  #legend { position: fixed; right: 22px; top: 18px; max-height: calc(100% - 36px); max-width: min(260px, 40vw);
+    display: flex; flex-direction: column; align-items: flex-end; gap: 4px; pointer-events: none; }
+  #legend[hidden] { display: none; }
+  #leg-toggle { display: none; pointer-events: auto; flex: none; border: 1px solid var(--line); border-radius: 7px;
+    background: rgba(18, 18, 23, .84); color: var(--text); font: 600 12px/1 system-ui, -apple-system, sans-serif;
+    min-width: 24px; height: 24px; padding: 0 6px; cursor: pointer; align-items: center; justify-content: center; gap: 4px; }
+  #leg-toggle:hover { background: rgba(34, 34, 42, .94); }
+  #leg-rows { pointer-events: auto; flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    width: max-content; min-width: 170px; max-width: 100%; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.18) transparent; }
+  #legend.collapsed #leg-rows { display: none; }
+  #legend .row { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; cursor: pointer; color: var(--muted); }
+  #legend .row:hover { background: #ffffff10; color: var(--text); }
+  #legend .row.on { color: var(--text); background: #ffffff0c; }
+  #legend .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  #legend .n { margin-left: auto; padding-left: 6px; color: var(--faint); font-size: 12px; white-space: nowrap; flex: none; font-variant-numeric: tabular-nums; }
+  #legend .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+  #card { position: fixed; left: 26px; bottom: 26px; width: min(300px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow-y: auto; padding: 13px 15px; border-radius: 13px; display: none;
+    background: rgba(18, 18, 23, .88); border: 1px solid var(--line); box-shadow: 0 10px 34px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.1); }
+  #card .t { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  #card .t .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #card .p { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 12px; color: var(--muted); margin-top: 3px; word-break: break-all; }
+  #card .s { color: var(--muted); margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  #card .s b { color: var(--text); font-weight: 600; }
+  #card .btns { display: flex; gap: 6px; margin-top: 11px; }
+  #card button { flex: 1; border: 0; border-radius: 8px; padding: 6px 0; font: inherit; font-weight: 600; cursor: pointer; background: #ffffff14; color: var(--text); }
+  #card button.primary { background: var(--accent); color: #1b0f0a; }
+  #card button:hover { filter: brightness(1.15); }
+  #hint { position: fixed; left: 50%; bottom: 58px; transform: translateX(-50%); color: var(--faint); font-size: 12px; pointer-events: none; white-space: nowrap; }
+  #toast { position: fixed; left: 50%; top: 22px; transform: translate(-50%, -10px); opacity: 0; transition: all .25s; pointer-events: none;
+    background: rgba(22,22,27,.92); border: 1px solid var(--line); border-radius: 10px; padding: 8px 13px; white-space: nowrap; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #toast b { color: var(--accent); } #toast span { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 12px; }
+  /* when shown inside the dashboard: no titles or controls, see-through background */
+  html.embed, html.embed body { background: transparent; }
+  html.embed .hud, html.embed #hint, html.embed #grow { display: none !important; }
+  html.embed #legend { right: 8px; top: 8px; max-height: calc(100% - 16px); max-width: min(220px, 45vw); }
+  html.embed #leg-toggle { display: inline-flex; }
+  html.embed #leg-rows { min-width: 150px; }
+  html.embed #card { left: 12px; bottom: 12px; }
+  @media (max-height: 360px), (max-width: 420px) {
+    #legend, html.embed #legend { right: 6px; top: 6px; max-height: calc(100% - 12px); max-width: none; }
+    #leg-toggle { display: inline-flex; }
+    #leg-rows, html.embed #leg-rows { min-width: 0; width: auto; }
+    #legend .name, #legend .n { display: none; }
+    #legend .row { padding: 5px; justify-content: center; border-radius: 7px; }
+    #legend .dot { width: 10px; height: 10px; }
+    #legend .row.on { background: rgba(255,255,255,.16); box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
+    #card, html.embed #card { left: 8px; bottom: 8px; width: min(230px, calc(100% - 48px)); max-height: calc(100% - 16px);
+      padding: 8px 10px; border-radius: 10px; font-size: 12px; line-height: 1.3; }
+    #card .t { font-size: 12.5px; gap: 6px; }
+    #card .t .lbl { white-space: nowrap; }
+    #card .p { font-size: 12px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; word-break: normal; }
+    #card .s { margin-top: 5px; gap: 2px 10px; }
+    #card .btns { margin-top: 7px; gap: 5px; }
+    #card button { padding: 4px 6px; border-radius: 6px; font-size: 12px; white-space: nowrap; }
+  }
+  @media (max-height: 180px) {
+    #card .p { display: none; }
+  }
+</style>
+</head>
+<body>
+<script>if (new URLSearchParams(location.search).has("embed") || window.name === "brain-embed") document.documentElement.classList.add("embed");</script>
+<canvas id="c"></canvas>
+<canvas id="labels" style="pointer-events:none"></canvas>
+<div class="hud"><h1>Brain</h1><p id="sub"></p></div>
+<div id="legend"><button id="leg-toggle" type="button" aria-expanded="true" title="Hide project index">×</button><div id="leg-rows"></div></div>
+<div id="card"></div>
+<div id="hint">drag to orbit · scroll to zoom · click a node to fly to it · Esc to return</div>
+<div id="toast"></div>
+<div id="grow" style="position:fixed;right:22px;bottom:20px;display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px">
+  <button id="play" style="border:0;border-radius:8px;padding:5px 11px;font:inherit;font-weight:600;cursor:pointer;background:#ffffff14;color:var(--text)">▶ Grow</button>
+  <span>final shape</span><select id="shape" style="background:#1a1a20;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:4px 6px;font:inherit"></select>
+  <span>brain size</span><input id="g" type="range" min="3" max="100" value="100" style="width:150px;accent-color:#D97757">
+</div>
+
+<div id="brainEmpty" role="status" style="position:fixed;top:50%;width:100%;text-align:center;pointer-events:none;color:var(--faint);font:14px system-ui,sans-serif">Waiting for the HUD…</div>
+<script type="module">
+import { zoomShift, fitCamera, frameGap, mergeGraph } from "./brain-math.js";
+import { createBrainGL, labelsChanged } from "./brain-gl.js";
+/* ============================ data ============================ */
+/* every file of each project, from the HUD's local server */
+const TOKEN = location.hash.slice(1);
+let hudPaused = false;
+window.hudPause = (on) => { hudPaused = !!on; };   // the page may come to rest before the first graph is here, and says so once
+const brainLog = (msg) => { try { fetch("/api/log", { method: "POST", headers: { "X-HUD-Token": TOKEN, "Content-Type": "application/json" }, body: JSON.stringify({ msg: "brain: " + msg }) }).catch(() => {}); } catch (e) {} };
+addEventListener("error", (e) => brainLog("error " + e.message + " @" + e.lineno));
+addEventListener("unhandledrejection", (e) => brainLog("rejection " + (e.reason && e.reason.message || e.reason)));
+const api = async (path, body) => {
+  const r = await fetch(path, { signal: AbortSignal.timeout(10000), method: body ? "POST" : "GET", cache: "no-store", headers: { "X-HUD-Token": TOKEN, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw new Error("The HUD returned " + r.status);
+  return r.json();
+};
+async function readGraph(version) {
+  const g = await api(version ? "/api/graph?have=" + encodeURIComponent(version) : "/api/graph");
+  if (!Array.isArray(g?.projects) || !Array.isArray(g.touches)
+      || !g.projects.every((p) => typeof p?.root === "string" && (p.same === true ? !!version
+        : typeof p.name === "string" && Array.isArray(p.files) && p.files.every((f) => typeof f?.path === "string" && Number.isFinite(f.size))))
+      || !g.touches.every((t) => typeof t?.project === "string" && typeof t.path === "string" && Number.isFinite(t.ts))) throw new Error("Invalid graph");
+  return g;
+}
+const PALETTE = [[217,119,87],[95,184,168],[154,134,217],[227,182,79],[108,166,224],[217,121,158],[140,196,107],[224,146,94],[120,200,210]];
+function rng(seed) { let s = 0; for (const ch of String(seed)) s = (s * 31 + ch.charCodeAt(0)) >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+let GRAPH = { projects: [], touches: [] }, hasGraph = false;
+// a project's real weight: total bytes and file count from the server (older servers: what was walked)
+function weighOf(gp) {
+  return { bytes: gp.bytes ?? gp.files.reduce((t, f) => t + f.size, 0), fileCount: gp.file_count ?? gp.files.length, truncated: !!gp.truncated,
+    weight: gp.weight ?? gp.files.reduce((t, f) => t + Math.min(f.size, 262144), 0) };
+}
+try { GRAPH = await readGraph(); hasGraph = true; } catch (e) { brainLog("could not read graph: " + e.message); }
+const PROJECTS = GRAPH.projects.filter((p) => p.files.length || p.bytes).map((p) => ({ name: p.name, root: p.root.replace(/\\/g, "/"), real: p.root, files: p.files, active: p.active, ...weighOf(p) }));
+PROJECTS.forEach((p, i) => { p.color = PALETTE[i % PALETTE.length]; p.pi = i; });
+const empty = document.getElementById("brainEmpty");
+function showEmpty() {
+  empty.hidden = PROJECTS.some((p) => !p.gone);
+  const message = hasGraph ? "Nothing to show yet. Choose your projects folders under Setup…, Projects." : "Waiting for the HUD…";
+  if (empty.textContent !== message) empty.textContent = message;
+}
+showEmpty();
+
+/* ============================ 3D layout ============================
+   Each project is a cluster. Folders branch away from their parent; files sit in a
+   shell around their folder, giving the dandelion look. */
+const nodes = [], edges = [];        // edges: [fromIndex, toIndex, projectIndex, cross?]
+const NODE_SCALE = 0.55;             // every node is 45% smaller than the first mockup
+/* Log scales with fixed anchors, not the biggest thing in the brain: one huge file or project no longer
+   squashes everything else, and sizes do not shift when a heavier project appears.
+   Files: 256 B .. 2 MB. Projects: weight (bytes, each file capped at 256 KB) 50 KB .. 2 GB. Both include NODE_SCALE.
+   measure() keeps the "% of brain" total current on every live refresh. */
+let TOTAL_BYTES = 1;
+function measure() { TOTAL_BYTES = Math.max(1, PROJECTS.filter((p) => !p.gone).reduce((t, p) => t + p.bytes, 0)); }
+measure();
+const logT = (b, lo, span) => Math.min(1, Math.max(0, (Math.log1p(Math.max(0, b)) - lo) / span));
+const sizeToR = (bytes) => NODE_SCALE * (1 + 6 * logT(bytes, 5.55, 9));
+const projectR = (p) => NODE_SCALE * (8 + 10 * logT(p.weight, 10.84, 10.65));
+const maxPx = (n) => (n.kind === "project" ? 28 : 26);   // largest on-screen radius
+function unit(r) { const u = r() * 2 - 1, t = r() * 6.2832, s = Math.sqrt(1 - u * u); return [s * Math.cos(t), s * Math.sin(t), u]; }
+(function build() {
+  const N = PROJECTS.length, golden = Math.PI * (3 - Math.sqrt(5));
+  PROJECTS.forEach((p, pi) => {
+    const r = rng("L" + p.name), weight = Math.cbrt(p.files.length);
+    // project centres on a loose sphere; bigger projects sit a little further out
+    const y = 1 - (pi / Math.max(1, N - 1)) * 2, rad = Math.sqrt(1 - y * y), th = pi * golden, R = 300 + weight * 22;
+    const root = { kind: "project", p, pi, x: Math.cos(th) * rad * R, y: y * R * 0.72, z: Math.sin(th) * rad * R, r: projectR(p), tr: 0, label: p.name, path: p.root + "/", heat: p.active ? 1 : 0, flash: 0 };
+    root.tr = root.r; const rootIdx = nodes.push(root) - 1; p.rootIdx = rootIdx; p.nodeIdx = [rootIdx];
+    const folders = new Map([["", rootIdx]]);
+    const folderOf = (dir) => {
+      if (folders.has(dir)) return folders.get(dir);
+      const parts = dir.split("/").filter(Boolean), parentDir = parts.slice(0, -1).join("/") + (parts.length > 1 ? "/" : "");
+      const parent = nodes[folderOf(parentDir)], d = unit(r), depth = parts.length, len = (58 + r() * 38) * Math.pow(0.78, depth - 1) + weight * 3;
+      // bias branches away from the project centre so clusters open outward
+      const ox = parent.x - root.x, oy = parent.y - root.y, oz = parent.z - root.z, ol = Math.hypot(ox, oy, oz) || 1;
+      const dx = d[0] + (ox / ol) * 0.9, dy = d[1] + (oy / ol) * 0.9, dz = d[2] + (oz / ol) * 0.9, dl = Math.hypot(dx, dy, dz) || 1;
+      const nd = { kind: "folder", p, pi, x: parent.x + (dx / dl) * len, y: parent.y + (dy / dl) * len, z: parent.z + (dz / dl) * len, r: 1.6, tr: 1.6,
+        label: parts[parts.length - 1] + "/", path: p.root + "/" + dir, heat: 0, flash: 0, parent: folderOf(parentDir) };
+      const idx = nodes.push(nd) - 1; folders.set(dir, idx); p.nodeIdx.push(idx); edges.push([nd.parent, idx, pi, 0]); return idx;
+    };
+    for (const f of p.files) {
+      const cut = f.path.lastIndexOf("/"), dir = cut < 0 ? "" : f.path.slice(0, cut + 1), parentIdx = folderOf(dir), parent = nodes[parentIdx];
+      const d = unit(r), shell = (dir ? 16 : 30) + r() * 20 + Math.cbrt(p.files.length) * 1.5;
+      const nd = { kind: "file", p, pi, f: { ...f }, x: parent.x + d[0] * shell, y: parent.y + d[1] * shell, z: parent.z + d[2] * shell,
+        r: sizeToR(f.size), tr: sizeToR(f.size), size: f.size, label: f.path.slice(cut + 1), path: p.root + "/" + f.path,
+        heat: Math.min(1, (f.r + f.w * 2) / 14), flash: 0, parent: parentIdx };
+      const idx = nodes.push(nd) - 1; p.nodeIdx.push(idx); edges.push([parentIdx, idx, pi, 0]);
+    }
+    p.folders = folders;   // dir ("" = root, "a/b/") -> node index, for live additions
+  });
+})();
+/* ============================ growth into a sphere ============================
+   Every node has two homes: its loose "organic" spot (above) and a spot on a sphere:
+   project bodies deep inside, folders further out, files on the outer shell. With few
+   nodes the brain is loose; as it gets denser it is pulled onto the sphere, and the
+   sphere's radius grows with the node count. */
+const LIVE = {};                      // the free-growth placement, kept for files and folders that appear later
+let freeGoal = 1, freeW = 1;          // 1 = free growth (default), 0 = fitted to a chosen shape
+let growth = 1, visibleCount = nodes.length, sphereGoal = 1, radiusGoal = 500, playing = false;
+const shape = { sph: 1, rad: 500, org: 1 };
+let nodeBusy = false, simBusy = false, redrawNow = false;
+let ready = false;                    // the parts below ask for a drawing while the page is still loading
+(function prep() {
+  const r = rng("born");
+  for (const n of nodes) {
+    n.ox = n.x; n.oy = n.y; n.oz = n.z; const l = Math.hypot(n.x, n.y, n.z) || 1; n.ux = n.x / l; n.uy = n.y / l; n.uz = n.z / l;
+    n.sf = n.kind === "project" ? 0.5 : n.kind === "folder" ? 0.72 + r() * 0.1 : 0.9 + r() * 0.1;
+    n.born = n.kind === "file" ? 0.03 + r() * 0.97 : 2; n.vis = true; n.kids = [];
+    if (n.kind === "folder") { n.r *= NODE_SCALE; n.tr = n.r; }
+  }
+  /* Sphere homes: spread one point per file evenly over the shell, then give every project
+     a patch of points next to its centre, sized by its file count. Folders and project
+     bodies sit under the middle of their own files, so branches fan out from the inside. */
+  const fileIdx = []; nodes.forEach((n, i) => { if (n.kind === "file") fileIdx.push(i); });
+  const M = fileIdx.length, golden = Math.PI * (3 - Math.sqrt(5)), pts = [];
+  for (let k = 0; k < M; k++) { const y = 1 - ((k + 0.5) * 2) / M, rad = Math.sqrt(1 - y * y), th = k * golden; pts.push([Math.cos(th) * rad, y, Math.sin(th) * rad]); }
+  const cen = PROJECTS.map((p) => { const n = nodes[p.rootIdx]; return [n.ux, n.uy, n.uz]; }), cap = PROJECTS.map((p) => p.files.length);
+  const ang = (a, b) => Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
+  const w = cap.map(() => 0), own = new Array(M); let cnt;
+  for (let it = 0; it < 80; it++) {                       // weighted regions, nudged until sizes fit
+    cnt = cap.map(() => 0);
+    for (let k = 0; k < M; k++) { let b = 0, bd = 1e9; for (let p = 0; p < cen.length; p++) { const d = ang(pts[k], cen[p]) - w[p]; if (d < bd) { bd = d; b = p; } } own[k] = b; cnt[b]++; }
+    for (let p = 0; p < cen.length; p++) w[p] += (1.5 * (cap[p] - cnt[p])) / M;
+  }
+  const mine = cap.map(() => []), pool = [];
+  for (let k = 0; k < M; k++) mine[own[k]].push(k);
+  mine.forEach((list, p) => { list.sort((a, b) => ang(pts[a], cen[p]) - ang(pts[b], cen[p])); while (list.length > cap[p]) pool.push(list.pop()); });
+  for (const k of pool) { let b = -1, bd = 1e9; for (let p = 0; p < cen.length; p++) { if (mine[p].length >= cap[p]) continue; const d = ang(pts[k], cen[p]); if (d < bd) { bd = d; b = p; } } mine[b].push(k); }
+  PROJECTS.forEach((p, pi) => {
+    const c = cen[pi], up = Math.abs(c[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+    let a = [c[1] * up[2] - c[2] * up[1], c[2] * up[0] - c[0] * up[2], c[0] * up[1] - c[1] * up[0]]; const al = Math.hypot(...a); a = a.map((v) => v / al);
+    const b = [c[1] * a[2] - c[2] * a[1], c[2] * a[0] - c[0] * a[2], c[0] * a[1] - c[1] * a[0]];
+    const bearing = (k) => Math.atan2(pts[k][0] * b[0] + pts[k][1] * b[1] + pts[k][2] * b[2], pts[k][0] * a[0] + pts[k][1] * a[1] + pts[k][2] * a[2]);
+    const list = mine[pi].slice().sort((x, y) => bearing(x) - bearing(y));   // files of one folder end up side by side
+    p.nodeIdx.filter((i) => nodes[i].kind === "file").forEach((i, j) => { const q = pts[list[j]]; nodes[i].ux = q[0]; nodes[i].uy = q[1]; nodes[i].uz = q[2]; });
+  });
+  /* Natural branching: a folder does not shoot one spoke at every file. Its files are split
+     into two nearby groups, each group again, and so on, so the folder grows a trunk that
+     forks into boughs and twigs with a few files at each tip. Joints are only bends in the
+     branch: every line still means "this file is inside this folder". */
+  const dot = (a, b) => a.ux * b.ux + a.uy * b.uy + a.uz * b.uz;
+  const far = (set, from) => { let b = set[0], bd = 2; for (const i of set) { const d = dot(nodes[i], nodes[from]); if (d < bd) { bd = d; b = i; } } return b; };
+  function fork(set, parentIdx) {
+    if (set.length <= 3) { for (const i of set) nodes[i].parent = parentIdx; return; }
+    const a = far(set, set[0]), b = far(set, a), A = [], B = [];
+    for (const i of set) (dot(nodes[i], nodes[a]) >= dot(nodes[i], nodes[b]) ? A : B).push(i);
+    if (!A.length || !B.length) { for (const i of set) nodes[i].parent = parentIdx; return; }
+    for (const part of [A, B]) {
+      if (part.length === 1) { nodes[part[0]].parent = parentIdx; continue; }
+      const par = nodes[parentIdx]; let x = 0, y = 0, z = 0, cx = 0, cy = 0, cz = 0;
+      for (const i of part) { const n = nodes[i]; x += n.ux; y += n.uy; z += n.uz; cx += n.ox; cy += n.oy; cz += n.oz; }
+      const l = Math.hypot(x, y, z) || 1, k = part.length, t = 0.5 + r() * 0.15;
+      const j = { kind: "joint", p: par.p, pi: par.pi, x: 0, y: 0, z: 0, ox: par.ox + (cx / k - par.ox) * t, oy: par.oy + (cy / k - par.oy) * t, oz: par.oz + (cz / k - par.oz) * t,
+        ux: x / l, uy: y / l, uz: z / l, sf: par.sf + (0.94 - par.sf) * (0.34 + r() * 0.16), r: 0, tr: 0, heat: 0, flash: 0, born: 2, vis: true, kids: [], parent: parentIdx, label: "", path: "" };
+      const idx = nodes.push(j) - 1; par.p.nodeIdx.push(idx); fork(part, idx);
+    }
+  }
+  const filesOf = new Map();
+  nodes.forEach((n, i) => { if (n.kind === "file") { if (!filesOf.has(n.parent)) filesOf.set(n.parent, []); filesOf.get(n.parent).push(i); } });
+  for (const [folder, list] of filesOf) fork(list, folder);
+  // deepest first: folders sit under the middle of what they hold, appear with their first file, and know how much hangs off them
+  const depth = nodes.map((n) => { let d = 0; for (let i = n.parent; i !== undefined; i = nodes[i].parent) d++; return d; });
+  const sum = nodes.map(() => [0, 0, 0]);
+  for (const i of nodes.map((_, k) => k).sort((a, b) => depth[b] - depth[a])) {
+    const n = nodes[i];
+    if (n.kind === "project" || n.kind === "folder") { const q = sum[i], l = Math.hypot(...q); if (l > 1e-6) { n.ux = q[0] / l; n.uy = q[1] / l; n.uz = q[2] / l; } }
+    n.leaves = n.kind === "file" ? 1 : n.leaves || 0;
+    if (n.kind === "project") { n.born = 0; continue; }
+    if (n.born > 1) n.born = 1;
+    const par = nodes[n.parent], q = sum[n.parent]; q[0] += n.ux; q[1] += n.uy; q[2] += n.uz;
+    par.born = Math.min(par.born, n.born); par.leaves = (par.leaves || 0) + n.leaves; par.kids.push(i);
+  }
+  // one curved branch per parent/child pair, each with its own bend; thicker where more hangs off it
+  edges.length = 0;
+  // Each branch is a fibre with several turns, like a real dendrite: a chain of points that
+  // wander off the straight line. Thick trunks wander less than thin fibres.
+  nodes.forEach((n, i) => {
+    if (n.parent === undefined) return;
+    const wb = n.leaves > 120 ? 3 : n.leaves > 40 ? 2 : n.leaves > 6 ? 1 : 0, np = wb > 1 ? 14 : wb ? 10 : n.kind === "file" ? 6 : 7, off = new Float32Array(np * 3);
+    for (let j = 0; j < np; j++) {
+      const d = unit(r), t = (j + 1) / (np + 1), env = Math.min(1, 4 * Math.min(t, 1 - t)), amp = env * (wb > 1 ? 0.012 + r() * 0.02 : wb ? 0.02 + r() * 0.03 : 0.03 + r() * 0.05);   // small sharp kinks, no sweeping curves
+      off[j * 3] = d[0] * amp; off[j * 3 + 1] = d[1] * amp; off[j * 3 + 2] = d[2] * amp;
+    }
+    n.edge = edges.push([n.parent, i, n.pi, 0, 0, 0, 0, wb, off]) - 1;
+  });
+  /* Free growth: nothing is fitted to a shape. Nodes are placed in the order they appear;
+     each one steps away from its parent in whichever nearby direction has the most empty
+     room, leaning forward along its branch and away from its project's body. Projects spread
+     like neurons or fungus, filling gaps and growing around each other. Once placed, a node
+     never moves: the brain only extends. */
+  const CELL = 26, grid = new Map(), gk = (cx, cy, cz) => (cx + 512) * 1048576 + (cy + 512) * 1024 + (cz + 512);
+  const put = (n) => { const k = gk(Math.floor(n.fx / CELL), Math.floor(n.fy / CELL), Math.floor(n.fz / CELL)); let a = grid.get(k); if (!a) grid.set(k, (a = [])); a.push(n); };
+  const room = (x, y, z) => {
+    let best = CELL * CELL * 2.2; const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL), cz = Math.floor(z / CELL);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+      const a = grid.get(gk(cx + dx, cy + dy, cz + dz)); if (!a) continue;
+      for (const o of a) { const d = (o.fx - x) ** 2 + (o.fy - y) ** 2 + (o.fz - z) ** 2; if (d < best) best = d; }
+    }
+    return Math.sqrt(best);
+  };
+  const nrm = (x, y, z) => { const l = Math.hypot(x, y, z); return l > 1e-6 ? [x / l, y / l, z / l] : [0, 0, 0]; };
+  function placeNode(n) {
+    if (n.parent === undefined) { n.fx = n.ox * 0.85; n.fy = n.oy * 0.85; n.fz = n.oz * 0.85; put(n); return; }
+    const par = nodes[n.parent], gp = par.parent !== undefined ? nodes[par.parent] : null, root = nodes[n.p.rootIdx];
+    const prev = gp ? nrm(par.fx - gp.fx, par.fy - gp.fy, par.fz - gp.fz) : [0, 0, 0], out = nrm(par.fx - root.fx, par.fy - root.fy, par.fz - root.fz);
+    const step = (n.kind === "folder" ? 46 + r() * 34 : n.kind === "joint" ? 20 + r() * 14 : 11 + r() * 9) + (par.kind === "project" ? par.r : 0);   // direct children start past the body
+    let bs = -1e9, bx = 0, by = 0, bz = 0;
+    for (let c = 0; c < 14; c++) {
+      const u = unit(r), d = nrm(u[0] + prev[0] * 0.9 + out[0] * 0.35, u[1] + prev[1] * 0.9 + out[1] * 0.35, u[2] + prev[2] * 0.9 + out[2] * 0.35);
+      const x = par.fx + d[0] * step, y = par.fy + d[1] * step, z = par.fz + d[2] * step, sc = room(x, y, z) + 5 * (d[0] * prev[0] + d[1] * prev[1] + d[2] * prev[2]);
+      if (sc > bs) { bs = sc; bx = x; by = y; bz = z; }
+    }
+    n.fx = bx; n.fy = by; n.fz = bz; put(n);
+  }
+  for (const i of nodes.map((_, k) => k).sort((a, b) => nodes[a].born - nodes[b].born || depth[a] - depth[b])) placeNode(nodes[i]);
+  let mx = 0, my = 0, mz = 0; for (const n of nodes) { mx += n.fx; my += n.fy; mz += n.fz; }
+  mx /= nodes.length; my /= nodes.length; mz /= nodes.length;
+  for (const n of nodes) { n.fx -= mx; n.fy -= my; n.fz -= mz; n.fr = Math.hypot(n.fx, n.fy, n.fz); }
+  grid.clear(); for (const n of nodes) put(n);   // the cells were filled before centring
+  Object.assign(LIVE, { place: placeNode, room, put, rand: r });
+})();
+
+/* ============================ final shape ============================
+   What the brain grows into once it is dense. Each entry turns a direction (u, length 1)
+   and a depth (f: 0.5 = project body, 1 = outer shell) into a point. Add your own here. */
+const SHAPES = {
+  Sphere: (u, f) => [u[0] * f, u[1] * f, u[2] * f],
+  Brain: (u, f) => {                       // two lobes with a groove down the middle, longer front to back
+    const groove = Math.exp(-((u[0] / 0.16) ** 2)) * (u[1] < 0.25 ? 1 : 0.3);
+    const fold = 1 + 0.04 * Math.sin(u[0] * 11 + u[1] * 7) * Math.sin(u[2] * 9 + u[1] * 5);
+    const k = f * (1 - 0.22 * groove) * fold; return [u[0] * k * 1.02, u[1] * k * 0.8, u[2] * k * 1.28];
+  },
+  Egg: (u, f) => [u[0] * f * 0.82, u[1] * f * 1.18, u[2] * f * 0.82],
+  Galaxy: (u, f) => [u[0] * f * 1.3, u[1] * f * 0.26, u[2] * f * 1.3],
+  Ring: (u, f) => {                        // a doughnut: project bodies run along its core
+    const th = Math.atan2(u[2], u[0]), ph = u[1] * Math.PI, m = 0.36 * Math.max(0, (f - 0.5) * 2), R = 0.8 + m * Math.cos(ph);
+    return [R * Math.cos(th), m * Math.sin(ph), R * Math.sin(th)];
+  },
+  Cube: (u, f) => { const k = (f * 0.8) / Math.pow(Math.max(Math.abs(u[0]), Math.abs(u[1]), Math.abs(u[2])), 0.88); return [u[0] * k, u[1] * k, u[2] * k]; },
+};
+function setShape(name, snap) {
+  if (name === "Free growth") return;
+  const fn = SHAPES[name];
+  for (const n of nodes) { const q = fn([n.ux, n.uy, n.uz], n.sf); n.gx = q[0]; n.gy = q[1]; n.gz = q[2]; if (snap) { n.hx = q[0]; n.hy = q[1]; n.hz = q[2]; } }
+  if (!snap) { nodeBusy = true; wakeDraw(); }
+}
+let shapeName = "Sphere";             // the chosen final shape (Free growth keeps the last one for the sphere homes)
+setShape("Sphere", true);
+const smooth = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+function setGrowth(g) {
+  growth = g; nodeBusy = true; visibleCount = 0; let ext = 60; for (const n of nodes) if (n.born <= g) { if (n.kind !== "joint") visibleCount++; if (n.fr > ext) ext = n.fr; }
+  sphereGoal = smooth((visibleCount - 120) / 1500); radiusGoal = 150 + 9 * Math.sqrt(visibleCount);
+  HOME.dist = freeGoal ? 260 + ext * 1.7 : 420 + radiusGoal * 1.25; if (!focus) cam.goal = { ...HOME };   // also drops the zoom-to-cursor shift
+  document.getElementById("sub").textContent =
+    `${visibleCount.toLocaleString()} nodes · ${PROJECTS.length} projects · ${freeGoal ? "free growth" : Math.round(sphereGoal * 100) + "% formed"}.`;
+  document.getElementById("g").value = Math.round(g * 100);
+  wakeDraw();
+}
+
+/* ============================ camera ============================ */
+let cv = document.getElementById("c");
+const glBrain = createBrainGL(cv, (reason) => brainLog("drawing without the graphics card: " + reason));
+if (!glBrain) { const fresh = cv.cloneNode(); cv.replaceWith(fresh); cv = fresh; }   // a canvas that was tried for WebGL gives no 2D drawing
+const ctx = glBrain ? null : cv.getContext("2d");
+const labelCv = document.getElementById("labels");
+const labelCtx = glBrain ? labelCv.getContext("2d") : null;
+if (!glBrain) labelCv.style.display = "none";
+let prevLabels = null;
+const legend = document.getElementById("legend"), legRows = document.getElementById("leg-rows"), legToggle = document.getElementById("leg-toggle");
+const EMBED = document.documentElement.classList.contains("embed"), FOV = 780;
+let W = 0, H = 0, dpr = 1, fov = FOV, screenX = 0, screenY = 0;   // screenX, screenY: where the camera points on screen
+function fit() {
+  let legendWidth = 0;
+  if (EMBED && !legend.hidden && !legend.classList.contains("collapsed") && legRows.childElementCount) {
+    const r = legRows.getBoundingClientRect();
+    if (r.width > 0) legendWidth = Math.max(0, Math.ceil(W - r.left));
+  }
+  ({ fov, cx: screenX, cy: screenY } = fitCamera({ width: W, height: H, baseFov: FOV, embed: EMBED, legendWidth }));
+  prevLabels = null;
+  redrawNow = true;
+  wakeDraw();
+}
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  if (labelCv) { labelCv.width = W * dpr; labelCv.height = H * dpr; }
+  fit();
+}
+addEventListener("resize", resize); resize();
+const HOME = { tx: 0, ty: 0, tz: 0, dist: 1050 };
+const cam = { yaw: 0.6, pitch: 0.28, dist: 1500, tx: 0, ty: 0, tz: 0, goal: { ...HOME }, spin: 0.045 };
+let focus = null, hover = null, dragging = false, idle = 0;
+setGrowth(1); shape.sph = sphereGoal; shape.rad = radiusGoal;
+document.getElementById("g").addEventListener("input", (e) => { playing = false; setGrowth(e.target.value / 100); });
+const shapeSel = document.getElementById("shape");
+shapeSel.innerHTML = ["Free growth", ...Object.keys(SHAPES)].map((s) => `<option>${s}</option>`).join("");
+shapeSel.addEventListener("change", () => { if (shapeSel.value !== "Free growth") shapeName = shapeSel.value; freeGoal = shapeSel.value === "Free growth" ? 1 : 0; setShape(shapeSel.value); setGrowth(growth); });
+document.getElementById("play").addEventListener("click", () => { setGrowth(0.03); playing = true; flyTo(null); });
+const TR = [1, 0, 1, 0];              // cos/sin of the camera angles, refreshed once per frame
+function project(n, out) {
+  const x = n.x - cam.tx, y = n.y - cam.ty, z = n.z - cam.tz;
+  const cy = TR[0], sy = TR[1], cp = TR[2], sp = TR[3];
+  const x1 = x * cy - z * sy, z1 = x * sy + z * cy, y1 = y * cp - z1 * sp, z2 = y * sp + z1 * cp, d = z2 + cam.dist;
+  out.d = d; if (d < 20) { out.s = 0; return; }
+  out.s = fov / d; out.sx = screenX + x1 * out.s; out.sy = screenY + y1 * out.s;
+}
+
+/* glow sprites, one per project colour, drawn additively: cheap bloom */
+const spriteFor = (p) => {
+  const s = document.createElement("canvas"); s.width = s.height = 64; const g = s.getContext("2d"), grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, `rgba(${p.color.map((v) => Math.min(255, v + 70))},1)`); grd.addColorStop(0.25, `rgba(${p.color},.55)`); grd.addColorStop(1, `rgba(${p.color},0)`);
+  g.fillStyle = grd; g.fillRect(0, 0, 64, 64); return s;
+};
+const sprites = PROJECTS.map(spriteFor);
+const WID = [0.55, 0.85, 1.4, 2.2], PALE = [0, 0.12, 0.3, 0.45], ALPHA = [0.42, 0.46, 0.52, 0.6], DEPTH = [0.14, 0.34, 0.66, 1], BEAD_OFF = [8, 9, 12, 13];
+const WITHER = [128, 122, 116];      // a dying node greys as it shrinks
+const makeNodeLut = (c) => Array.from({ length: 86 }, (_, i) => { const l = i / 100; return `rgb(${Math.round(c[0] + (255 - c[0]) * l)},${Math.round(c[1] + (255 - c[1]) * l)},${Math.round(c[2] + (255 - c[2]) * l)})`; });
+const WITHER_LUT = makeNodeLut(WITHER);
+const fibreColors = [], beadColors = [], nodeLuts = [], edgeBuckets = [];
+function cacheProject(p) {
+  const c = p.color, fc = new Array(32);
+  for (let bd = 0; bd < 4; bd++) for (let wb = 0; wb < 4; wb++) {
+    const r = Math.round(c[0] + (236 - c[0]) * PALE[wb]), g = Math.round(c[1] + (236 - c[1]) * PALE[wb]), b = Math.round(c[2] + (236 - c[2]) * PALE[wb]), a = ALPHA[wb] * DEPTH[bd];
+    const base = ((bd << 2) + wb) * 2;
+    fc[base] = `rgba(${r},${g},${b},${a})`; fc[base + 1] = `rgba(${r},${g},${b},${a * 0.3})`;
+  }
+  fibreColors.push(fc);
+  const br = Math.min(255, c[0] + 50), bg = Math.min(255, c[1] + 50), bb = Math.min(255, c[2] + 50);
+  beadColors.push([`rgba(${br},${bg},${bb},0.6)`, `rgba(${br},${bg},${bb},0.2)`]);
+  nodeLuts.push(makeNodeLut(c));
+  for (let i = 0; i < 16; i++) edgeBuckets.push([]);
+}
+PROJECTS.forEach(cacheProject);
+
+/* ============================ live changes ============================
+   Each real read or edit by Claude fires a pulse from the project to the file; a file's node follows its real size. */
+const pulses = [];
+function touch(idx, delta, kind) {
+  const n = nodes[idx];
+  if (delta) { n.size = n.f.size = Math.max(1, n.size + delta); n.tr = sizeToR(n.size); n.delta = (delta > 0 ? "+" : "−") + Math.max(1, Math.abs(Math.round(delta / 40))) + " lines"; }
+  else n.delta = kind === "write" ? "edited" : "read";
+  n.heat = Math.min(1, n.heat + 0.25);
+  const chain = []; for (let i = idx; i !== undefined; i = nodes[i].parent) chain.unshift(i);   // root -> ... -> file
+  pulses.push({ chain, seg: 0, t: 0, pi: n.pi });
+  nodeBusy = true;
+  if (glBrain) glBrain.markNodesDirty();
+  wakeDraw();
+}
+const fileIdx = new Map();
+nodes.forEach((n, i) => { n.idx = i; if (n.kind === "file") fileIdx.set(n.p.real.toLowerCase() + "|" + n.f.path.toLowerCase(), i); });
+/* ============================ live growth ============================
+   Every poll compares the projects folder with what is drawn. A new file or folder grows out of its parent folder
+   (a new folder branches into twigs, each level a moment after the one before); a deleted one draws back into its
+   parent, leaves first, then the folders it leaves empty. Existing nodes never move. */
+const GROW_STEP = 0.55;               // seconds between one level of a new folder and the next (grow speed 0.8/s)
+const alive = (i) => !nodes[i].dying && !nodes[i].dead;
+function addNode(p, parentIdx, fields, delay) {
+  const par = nodes[parentIdx], r = LIVE.rand, j = unit(r);
+  const n = { p, pi: p.pi, x: par.x, y: par.y, z: par.z, ox: par.ox + j[0] * 20, oy: par.oy + j[1] * 20, oz: par.oz + j[2] * 20,
+    heat: 0, flash: 1, born: 0, vis: true, kids: [], leaves: 0, parent: parentIdx, grow: -delay, ...fields };
+  const u = [par.ux + j[0] * 0.04, par.uy + j[1] * 0.04, par.uz + j[2] * 0.04], ul = Math.hypot(...u) || 1;
+  n.ux = u[0] / ul; n.uy = u[1] / ul; n.uz = u[2] / ul;
+  n.sf = n.kind === "folder" ? Math.min(0.85, par.sf + 0.08) : n.kind === "joint" ? par.sf + (0.94 - par.sf) * 0.4 : 0.9 + r() * 0.1;
+  const q = SHAPES[shapeName]([n.ux, n.uy, n.uz], n.sf); n.gx = n.hx = q[0]; n.gy = n.hy = q[1]; n.gz = n.hz = q[2];
+  LIVE.place(n); n.fr = Math.hypot(n.fx, n.fy, n.fz);
+  const idx = nodes.push(n) - 1; par.kids.push(idx); p.nodeIdx.push(idx);
+  const np = n.kind === "file" ? 6 : 7, off = new Float32Array(np * 3);
+  for (let k = 0; k < np; k++) { const d = unit(r), t = (k + 1) / (np + 1), env = Math.min(1, 4 * Math.min(t, 1 - t)), amp = env * (0.03 + r() * 0.05); off[k * 3] = d[0] * amp; off[k * 3 + 1] = d[1] * amp; off[k * 3 + 2] = d[2] * amp; }
+  n.edge = edges.push([parentIdx, idx, p.pi, 0, 0, 0, 0, 0, off]) - 1; EP.push(new Float32Array(np * 2 + 4));
+  P.push({ s: 0, sx: 0, sy: 0, d: 0 }); order.push(idx);
+  n.idx = idx;
+  nodeBusy = true;
+  if (glBrain) { glBrain.markNodesDirty(); glBrain.markEdgesDirty(); glBrain.markOrderDirty(); }
+  return idx;
+}
+function addFile(p, f, parentIdx, delay) {
+  const cut = f.path.lastIndexOf("/"), r = sizeToR(f.size);
+  const idx = addNode(p, parentIdx, { kind: "file", f: { ...f, r: 0, w: 0 }, r, tr: r, size: f.size, label: f.path.slice(cut + 1), path: p.root + "/" + f.path }, delay);
+  fileIdx.set(p.real.toLowerCase() + "|" + f.path.toLowerCase(), idx);
+  return idx;
+}
+// files of a new folder: split in two again and again, so the folder grows a trunk that forks into twigs
+function cluster(p, files, parentIdx, delay) {
+  if (files.length <= 3) { for (const f of files) addFile(p, f, parentIdx, delay); return; }
+  const half = Math.ceil(files.length / 2);
+  for (const part of [files.slice(0, half), files.slice(half)]) {
+    if (part.length === 1) { addFile(p, part[0], parentIdx, delay); continue; }
+    const j = addNode(p, parentIdx, { kind: "joint", r: 0, tr: 0, label: "", path: "" }, delay);
+    cluster(p, part, j, delay + GROW_STEP * 0.5);
+  }
+}
+// where a new file joins an existing folder: down its least crowded fork, so twigs fill out evenly
+function tipOf(i) {
+  for (;;) {
+    const js = nodes[i].kids.filter((k) => nodes[k].kind === "joint" && alive(k));
+    if (!js.length) return i;
+    i = js.reduce((a, b) => (nodes[b].kids.filter(alive).length < nodes[a].kids.filter(alive).length ? b : a));
+  }
+}
+function folderFor(p, dir, made) {   // made: folder index -> its delay, for folders created in this pass
+  const have = p.folders.get(dir); if (have !== undefined && alive(have)) return have;
+  const parts = dir.split("/").filter(Boolean), parentDir = parts.length > 1 ? parts.slice(0, -1).join("/") + "/" : "";
+  const parentIdx = folderFor(p, parentDir, made), delay = made.has(parentIdx) ? made.get(parentIdx) + GROW_STEP : 0;
+  const idx = addNode(p, parentIdx, { kind: "folder", r: 1.6 * NODE_SCALE, tr: 1.6 * NODE_SCALE, label: parts[parts.length - 1] + "/", path: p.root + "/" + dir }, delay);
+  p.folders.set(dir, idx); made.set(idx, delay); return idx;
+}
+function addProject(gp) {
+  const p = { name: gp.name, root: gp.root.replace(/\\/g, "/"), real: gp.root, files: [], active: gp.active, ...weighOf(gp), pi: PROJECTS.length, color: PALETTE[PROJECTS.length % PALETTE.length] };
+  PROJECTS.push(p); sprites.push(spriteFor(p)); cacheProject(p);
+  // the new body goes where there is the most room, about as far out as the other projects
+  const roots = PROJECTS.filter((q) => q.rootIdx !== undefined && !q.gone).map((q) => nodes[q.rootIdx]);
+  const R = roots.length ? roots.reduce((a, n) => a + Math.hypot(n.fx, n.fy, n.fz), 0) / roots.length + 60 : 120;
+  let best = null, bs = -1;
+  for (let c = 0; c < 40; c++) { const u = unit(LIVE.rand), x = u[0] * R, y = u[1] * R * 0.72, z = u[2] * R, sc = LIVE.room(x, y, z); if (sc > bs) { bs = sc; best = [x, y, z]; } }
+  measure(); const rr = projectR(p), l = Math.hypot(...best) || 1;
+  const n = { kind: "project", p, pi: p.pi, x: best[0], y: best[1], z: best[2], ox: best[0], oy: best[1], oz: best[2], fx: best[0], fy: best[1], fz: best[2], fr: l,
+    ux: best[0] / l, uy: best[1] / l, uz: best[2] / l, sf: 0.5, r: rr, tr: rr, label: p.name, path: p.root + "/", heat: p.active ? 1 : 0, flash: 1, born: 0, vis: true, kids: [], leaves: 0, grow: 0 };
+  const q = SHAPES[shapeName]([n.ux, n.uy, n.uz], n.sf); n.gx = n.hx = q[0]; n.gy = n.hy = q[1]; n.gz = n.hz = q[2];
+  LIVE.put(n);
+  const idx = nodes.push(n) - 1; P.push({ s: 0, sx: 0, sy: 0, d: 0 }); order.push(idx);
+  n.idx = idx;
+  p.rootIdx = idx; p.nodeIdx = [idx]; p.folders = new Map([["", idx]]);
+  nodeBusy = true;
+  if (glBrain) { glBrain.markNodesDirty(); glBrain.markOrderDirty(); }
+  return p;
+}
+function wither(i, hold = 0) {
+  const n = nodes[i]; if (n.dying || n.dead) return;
+  n.dying = true; nodeBusy = true; n.grow = Math.max(0, Math.min(1, n.grow ?? 1)) + hold;   // hold: wait for what hangs off it to go first
+  if (glBrain) glBrain.markNodesDirty();
+  if (n.kind === "file") { const k = n.p.real.toLowerCase() + "|" + n.f.path.toLowerCase(); if (fileIdx.get(k) === i) fileIdx.delete(k); }
+}
+// folders and forks with nothing left on them go too, after their last leaf
+function pruneEmpty(p) {
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const i of p.nodeIdx) {
+      const n = nodes[i]; if (n.kind === "file" || (n.kind === "project" && !p.gone) || !alive(i) || !n.kids.length || n.kids.some(alive)) continue;
+      const hold = Math.max(0, Math.max(0, ...n.kids.map((k) => (nodes[k].dead ? 0 : nodes[k].grow))) - 0.6);   // starts drawing back as its last twig is nearly gone
+      wither(i, hold); changed = true;
+    }
+  }
+}
+function liveShape(g) {
+  let changed = false;
+  const seen = new Set();
+  for (const gp of g.projects) {
+    if (!gp.files.length && !gp.bytes) continue;
+    const key = gp.root.replace(/\\/g, "/").toLowerCase();
+    let p = PROJECTS.find((q) => !q.gone && q.root.toLowerCase() === key);
+    if (p && gp.same) { seen.add(p); continue; }
+    if (!p) { p = addProject(gp); changed = true; }
+    if (p.bytes !== gp.bytes || p.fileCount !== gp.file_count) changed = true;   // legend and totals follow
+    seen.add(p); p.files = gp.files; p.active = gp.active; Object.assign(p, weighOf(gp));
+    const want = new Set(gp.files.map((f) => f.path.toLowerCase()));
+    const have = new Set();
+    for (const i of p.nodeIdx) {
+      const n = nodes[i]; if (n.kind !== "file" || !alive(i)) continue;
+      const k = n.f.path.toLowerCase(); if (want.has(k)) { have.add(k); continue; }
+      wither(i); changed = true;
+    }
+    const fresh = gp.files.filter((f) => !have.has(f.path.toLowerCase()));
+    if (fresh.length) {
+      changed = true;
+      const made = new Map(), byDir = new Map();
+      for (const f of fresh) { const cut = f.path.lastIndexOf("/"), dir = cut < 0 ? "" : f.path.slice(0, cut + 1); if (!byDir.has(dir)) byDir.set(dir, []); byDir.get(dir).push(f); }
+      for (const [dir, files] of [...byDir].sort((a, b) => a[0].split("/").length - b[0].split("/").length)) {
+        const fi = folderFor(p, dir, made);
+        if (made.has(fi) || fi === p.rootIdx && p.nodeIdx.length === 1) cluster(p, files, fi, (made.get(fi) ?? 0) + GROW_STEP);   // a new folder: branch out
+        else for (const f of files) addFile(p, f, tipOf(fi), 0);                                                                   // a few new files in an old folder
+      }
+    }
+    pruneEmpty(p);
+  }
+  for (const p of PROJECTS) if (!p.gone && !seen.has(p)) {   // the whole project folder went
+    p.gone = true; changed = true;
+    for (const i of p.nodeIdx) if (nodes[i].kind === "file") wither(i);
+    pruneEmpty(p);
+  }
+  if (changed) { renderLegend(); recount(); brainLog(`live: ${visibleCount} nodes, ${PROJECTS.filter((p) => !p.gone).length} projects`); }
+}
+function rescale() {   // project totals changed: ease each project node to its new size
+  measure();
+  for (const p of PROJECTS) if (!p.gone && p.rootIdx !== undefined) { const n = nodes[p.rootIdx], tr = projectR(p); if (Math.abs(tr - n.r) > 0.01) nodeBusy = true; n.tr = tr; }
+  for (const n of nodes) if (n.kind === "file" && !n.dying && !n.dead) { const tr = sizeToR(n.size); if (Math.abs(tr - n.r) > 0.01) nodeBusy = true; n.tr = tr; }
+  if (nodeBusy && glBrain) { glBrain.markNodesDirty(); wakeDraw(); }
+}
+function recount() {   // node counts and shape after a live change; the camera stays where the user left it
+  visibleCount = 0; for (const n of nodes) if (n.born <= growth && n.kind !== "joint" && !n.dying && !n.dead) visibleCount++;
+  sphereGoal = smooth((visibleCount - 120) / 1500); radiusGoal = 150 + 9 * Math.sqrt(visibleCount);
+  const live = PROJECTS.filter((p) => !p.gone).length;
+  document.getElementById("sub").textContent = `${visibleCount.toLocaleString()} nodes · ${live} projects · ${freeGoal ? "free growth" : Math.round(sphereGoal * 100) + "% formed"}`;
+}
+
+let seenTs = Math.max(0, ...GRAPH.touches.map((t) => t.ts)), polling = false, pollTimer = 0;
+function stopPoll() { if (pollTimer) { clearTimeout(pollTimer); pollTimer = 0; } }
+function startPoll(fetchNow) {
+  if (hudPaused || document.hidden) return;
+  stopPoll();
+  if (fetchNow) listen();
+  else pollTimer = setTimeout(listen, 2500);
+}
+async function listen() {
+  pollTimer = 0;
+  if (polling || hudPaused || document.hidden) return; polling = true;
+  try {
+    const g = mergeGraph(GRAPH, await readGraph(GRAPH.version)) ?? await readGraph();
+    if (g.projects.length !== GRAPH.projects.length || g.projects.some((p) => !p.same)) { liveShape(g); rescale(); }
+    GRAPH = g;
+    hasGraph = true; showEmpty();
+    const news = g.touches.filter((t) => t.ts > seenTs), sizes = new Map();
+    if (news.length) for (const p of g.projects) for (const f of p.files) sizes.set(p.root.toLowerCase() + "|" + f.path.toLowerCase(), f.size);
+    for (const t of news) {
+      if (t.kind === "create" || t.kind === "delete") continue;   // shown by growing and withering
+      const key = t.project.toLowerCase() + "|" + t.path.toLowerCase(), idx = fileIdx.get(key); if (idx === undefined) continue;
+      const n = nodes[idx], wrote = t.kind !== "read", now = sizes.get(key) ?? n.size, d = wrote ? now - n.size : 0;
+      if (t.kind === "write") n.f.w++; else if (t.kind === "read") n.f.r++;
+      if (n.lastTouch && Math.abs(t.ts - n.lastTouch) < 2) continue;   // Claude's edit and the file system's change of it are one signal
+      n.lastTouch = t.ts; touch(idx, d, wrote ? "write" : "read");
+    }
+    seenTs = Math.max(seenTs, ...g.touches.map((t) => t.ts));
+  } catch (e) { brainLog("live update failed: " + e.message); }
+  polling = false;
+  if (!hudPaused && !document.hidden) pollTimer = setTimeout(listen, 2500);
+}
+startPoll(false);
+function simulate() {}
+
+/* ============================ render ============================ */
+const P = nodes.map(() => ({ s: 0, sx: 0, sy: 0, d: 0 }));
+const order = nodes.map((_, i) => i);
+const EP = edges.map((e) => new Float32Array((e[8].length / 3) * 2 + 4)), TP = { s: 0, sx: 0, sy: 0, d: 0 }, PT = [0, 0], PT2 = [0, 0], TMP = { x: 0, y: 0, z: 0 }, ORIGIN = { s: 0, sx: 0, sy: 0, d: 0 };
+/* adds one step of a signal's route (node i0 -> node i1) to the current path, up to fraction t;
+   leaves the end point in PT. Returns false if that fibre is off-screen. */
+function trace(i0, i1, t, first) {
+  const fwd = nodes[i1].parent === i0, S = EP[nodes[fwd ? i1 : i0].edge]; if (!S.ok) return false;
+  const last = S.length / 2 - 1, v = t * last, full = Math.min(last, Math.floor(v)), f = v - full;
+  const px = (j) => S[(fwd ? j : last - j) * 2], py = (j) => S[(fwd ? j : last - j) * 2 + 1];
+  if (first) ctx.moveTo(px(0), py(0));
+  for (let j = 1; j <= full; j++) ctx.lineTo(px(j), py(j));
+  PT[0] = px(full); PT[1] = py(full);
+  if (full < last) { PT[0] += (px(full + 1) - PT[0]) * f; PT[1] += (py(full + 1) - PT[1]) * f; ctx.lineTo(PT[0], PT[1]); }
+  return true;
+}
+let last = performance.now(), time = 0, fogBase = 0, fogInv = 1, lastSortTime = -1000, nodeDepths = new Float32Array(nodes.length);
+const fog = (d) => Math.max(0.12, Math.min(1, 1.25 - (d - fogBase) * fogInv));
+const motionMQ = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+let calm = !!(motionMQ && motionMQ.matches);
+const PACE = { busy: false, calm };
+let rafId = 0, timerId = 0;
+function stopLoop() {
+  if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  if (timerId) { clearTimeout(timerId); timerId = 0; }
+}
+function computeBusy() {
+  const orgGoal = nodes.length ? 0.45 + 0.55 * Math.sqrt(visibleCount / nodes.length) : 1;
+  const camBusy = Math.abs(cam.goal.tx - cam.tx) > 0.05 || Math.abs(cam.goal.ty - cam.ty) > 0.05 || Math.abs(cam.goal.tz - cam.tz) > 0.05 || Math.abs(cam.goal.dist - cam.dist) > 0.05;
+  const shapeBusy = Math.abs(sphereGoal - shape.sph) > 1e-3 || Math.abs(radiusGoal - shape.rad) > 0.05 || Math.abs(orgGoal - shape.org) > 1e-3 || Math.abs(freeGoal - freeW) > 1e-3;
+  return { orgGoal, shapeBusy, busy: dragging || idle <= 1.5 || camBusy || shapeBusy || pulses.length > 0 || playing || nodeBusy || simBusy || redrawNow };
+}
+function scheduleNext() {
+  if (hudPaused || document.hidden || (glBrain && glBrain.lost)) return;
+  if (calm && !PACE.busy) return;
+  if (rafId || timerId) return;
+  const gapMs = frameGap(PACE) * 1000;
+  const wait = Math.max(0, gapMs - (performance.now() - last) - 4);
+  if (wait <= 4) rafId = requestAnimationFrame(frame);
+  else timerId = setTimeout(() => { timerId = 0; if (!hudPaused && !document.hidden && !rafId) rafId = requestAnimationFrame(frame); }, wait);
+}
+function wakeDraw() {
+  if (!ready || hudPaused || document.hidden || (glBrain && glBrain.lost)) return;
+  if (timerId) { clearTimeout(timerId); timerId = 0; }
+  if (!rafId) rafId = requestAnimationFrame(frame);
+}
+
+function projectEdgeSegs(i0, i1, t, out) {
+  const fwd = nodes[i1].parent === i0, e = edges[nodes[fwd ? i1 : i0].edge];
+  const a = nodes[e[0]], b = nodes[e[1]];
+  const pa = { s: 0, sx: 0, sy: 0, d: 0 }, pb = { s: 0, sx: 0, sy: 0, d: 0 };
+  project(a, pa); project(b, pb);
+  if (!pa.s || !pb.s) return false;
+  const off = e[8], np = off.length / 3, last = np + 1;
+  const pts = new Float32Array((last + 1) * 2);
+  pts[0] = pa.sx; pts[1] = pa.sy;
+  if (Math.abs(pa.sx - pb.sx) + Math.abs(pa.sy - pb.sy) < 12) {
+    for (let j = 0; j < np; j++) { const f = (j + 1) / (np + 1); pts[2 + j * 2] = pa.sx + (pb.sx - pa.sx) * f; pts[3 + j * 2] = pa.sy + (pb.sy - pa.sy) * f; }
+  } else {
+    const len = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+    for (let j = 0; j < np; j++) {
+      const f = (j + 1) / (np + 1);
+      TMP.x = a.x + (b.x - a.x) * f + off[j * 3] * len; TMP.y = a.y + (b.y - a.y) * f + off[j * 3 + 1] * len; TMP.z = a.z + (b.z - a.z) * f + off[j * 3 + 2] * len;
+      project(TMP, TP); if (!TP.s) return false;
+      pts[2 + j * 2] = TP.sx; pts[3 + j * 2] = TP.sy;
+    }
+  }
+  pts[last * 2] = pb.sx; pts[last * 2 + 1] = pb.sy;
+  const v = t * last, full = Math.min(last, Math.floor(v)), f = v - full;
+  const px = (j) => pts[(fwd ? j : last - j) * 2], py = (j) => pts[(fwd ? j : last - j) * 2 + 1];
+  let lx = px(0), ly = py(0);
+  for (let j = 1; j <= full; j++) { const nx = px(j), ny = py(j); out.push(lx, ly, nx, ny); lx = nx; ly = ny; }
+  PT[0] = lx; PT[1] = ly;
+  if (full < last) { PT[0] += (px(full + 1) - lx) * f; PT[1] += (py(full + 1) - ly) * f; out.push(lx, ly, PT[0], PT[1]); }
+  return true;
+}
+
+function drawLabelsGL(anyFlash, focusPi) {
+  if (!labelCtx) return;
+  const list = [];
+  for (const p of PROJECTS) {
+    const n = nodes[p.rootIdx];
+    if (!n.vis || n.dead) continue;
+    project(n, TP);
+    if (!TP.s) continue;
+    const a = fog(TP.d) * (focusPi >= 0 && n.pi !== focusPi ? 0.35 : 1);
+    list.push({ text: p.name, x: TP.sx, y: TP.sy - Math.min(maxPx(n), n.r * TP.s) * 2.2 - 6, alpha: 0.9 * a, align: "center", font: "600 12.5px system-ui,-apple-system,'Segoe UI',sans-serif", delta: "", deltaColor: "" });
+  }
+  if (hover || focus || anyFlash) {
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      if (n.kind === "project" || n.kind === "joint" || !n.vis || n.dead) continue;
+      const show = n === hover || n === focus ? 1 : n.flash > 0.25 && (focusPi < 0 || n.pi === focusPi) ? Math.min(1, (n.flash - 0.25) * 2.5) : 0;
+      if (show <= 0) continue;
+      project(n, TP);
+      if (!TP.s) continue;
+      const x = TP.sx + Math.min(maxPx(n), n.r * TP.s) + 8;
+      let delta = "", deltaColor = "";
+      if (n.delta && n.flash > 0.25) {
+        delta = n.delta;
+        deltaColor = n.delta[0] === "−" ? `rgba(217,107,107,${show})` : n.delta === "read" ? `rgba(154,149,141,${show})` : `rgba(127,182,133,${show})`;
+      }
+      list.push({ text: n.label, x, y: TP.sy + 4, alpha: show, align: "left", font: "600 12px system-ui,-apple-system,'Segoe UI',sans-serif", delta, deltaColor });
+    }
+  }
+  if (!labelsChanged(prevLabels, list)) return;
+  prevLabels = list;
+  labelCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  labelCtx.clearRect(0, 0, W, H);
+  for (let i = 0; i < list.length; i++) {
+    const L = list[i];
+    labelCtx.textAlign = L.align;
+    labelCtx.font = L.font;
+    labelCtx.fillStyle = `rgba(236,233,228,${L.alpha})`;
+    labelCtx.fillText(L.text, L.x, L.y);
+    if (L.delta) {
+      const w = labelCtx.measureText(L.text).width;
+      labelCtx.fillStyle = L.deltaColor;
+      labelCtx.fillText(L.delta, L.x + w + 7, L.y);
+    }
+  }
+}
+
+function frame(now) {
+  rafId = 0;
+  if (hudPaused || document.hidden || W <= 0 || H <= 0 || (glBrain && glBrain.lost)) return;
+  const { orgGoal, shapeBusy, busy } = computeBusy();
+  PACE.busy = busy; PACE.calm = calm;
+  const rawDt = (now - last) / 1000;
+  if (rawDt < frameGap(PACE) * 0.9 && !redrawNow) { scheduleNext(); return; }
+  const dt = Math.min(0.25, rawDt); last = now; time += dt; redrawNow = false;
+  // camera easing; slow spin unless the user is dragging or reduced motion is active
+  idle += dt;
+  if (!dragging && !calm) cam.yaw += cam.spin * dt * (focus ? 0.35 : 1) * (idle > 1.5 ? 1 : 0.15);
+  const k = Math.min(1, dt * 2.6);
+  cam.tx += (cam.goal.tx - cam.tx) * k; cam.ty += (cam.goal.ty - cam.ty) * k; cam.tz += (cam.goal.tz - cam.tz) * k; cam.dist += (cam.goal.dist - cam.dist) * k;
+  if (focus) { cam.goal.tx = focus.x; cam.goal.ty = focus.y; cam.goal.tz = focus.z; }
+
+  simBusy = !!simulate(dt);
+  TR[0] = Math.cos(cam.yaw); TR[1] = Math.sin(cam.yaw); TR[2] = Math.cos(cam.pitch); TR[3] = Math.sin(cam.pitch);
+  if (playing) { setGrowth(Math.min(1, growth + dt / 20)); if (growth >= 1) playing = false; }
+
+  let anyFlash = false;
+  if (!glBrain || nodeBusy || playing || shapeBusy) {
+    const ks = Math.min(1, dt * 1.8);
+    shape.sph += (sphereGoal - shape.sph) * ks; shape.rad += (radiusGoal - shape.rad) * ks;
+    shape.org += (orgGoal - shape.org) * ks;
+    freeW += (freeGoal - freeW) * ks; const fs = 1 - freeW;
+    const sp = shape.sph, og = shape.org * (1 - sp), m = shape.rad * sp, kr = Math.min(1, dt * 3), df = dt * 0.5, dg = dt * 0.8, dw = dt * 0.7;
+    let nextNodeBusy = false;
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      n.hx += (n.gx - n.hx) * ks; n.hy += (n.gy - n.hy) * ks; n.hz += (n.gz - n.hz) * ks;     // morph between final shapes
+      n.x = (n.ox * og + n.hx * m) * fs + n.fx * freeW; n.y = (n.oy * og + n.hy * m) * fs + n.fy * freeW; n.z = (n.oz * og + n.hz * m) * fs + n.fz * freeW;
+      const vis = n.born <= growth; if (vis && !n.vis) { n.flash = 1; n.grow = 0; } n.vis = vis;
+      if (n.dying) { if (!n.dead) { n.grow -= dw; if (n.grow <= 0) n.dead = true; } }       // a deleted file's branch draws back into its parent
+      else n.grow = Math.min(1, (n.grow === undefined ? 1 : n.grow) + dg);                   // a new file flashes and its branch grows out (below 0 = still waiting its turn)
+      if (!glBrain) { if (vis && !n.dead) project(n, P[i]); else P[i].s = 0; }
+      n.r += (n.tr - n.r) * kr;
+      if (n.flash > 0) { n.flash = Math.max(0, n.flash - df); if (n.flash > 0.25) anyFlash = true; }
+      if (!nextNodeBusy && !n.dead && (n.flash > 0 || n.dying || n.grow < 1 || Math.abs(n.tr - n.r) > 0.01 || (fs > 1e-3 && (Math.abs(n.gx - n.hx) > 1e-4 || Math.abs(n.gy - n.hy) > 1e-4 || Math.abs(n.gz - n.hz) > 1e-4)))) nextNodeBusy = true;
+    }
+    nodeBusy = nextNodeBusy;
+    if (glBrain) glBrain.markNodesDirty();
+  }
+
+  fogBase = cam.dist * 0.55; fogInv = 1 / (cam.dist * 1.1);
+  const focusPi = focus ? focus.pi : -1;
+
+  if (glBrain) {
+    if (now - lastSortTime >= 250) {
+      if (nodeDepths.length < nodes.length) nodeDepths = new Float32Array(nodes.length);
+      const cy = TR[0], sy = TR[1], cp = TR[2], sp = TR[3];
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i], x = n.x - cam.tx, y = n.y - cam.ty, z = n.z - cam.tz;
+        nodeDepths[i] = y * sp + (x * sy + z * cy) * cp + cam.dist;
+      }
+      order.sort((a, b) => nodeDepths[b] - nodeDepths[a]);
+      glBrain.markOrderDirty();
+      lastSortTime = now;
+    }
+
+    const glPulses = [];
+    for (let i = pulses.length - 1; i >= 0; i--) {
+      const u = pulses[i], n = u.chain.length;
+      if (u.done) { u.fade -= dt * 1.7; if (u.fade <= 0) { pulses.splice(i, 1); continue; } }
+      else {
+        u.t += dt * (nodes[u.chain[u.seg]].kind === "joint" || nodes[u.chain[u.seg + 1]].kind === "joint" ? 25.5 : 12.75);
+        if (u.t >= 1) {
+          if (u.seg < n - 2) { u.t = 0; u.seg++; }
+          else {
+            u.t = 1; u.done = true; u.fade = 1; const li = u.chain[n - 1], ln = nodes[li];
+            if (u.echo) ln.flash = Math.max(ln.flash, 0.24);
+            else {
+              ln.flash = 1; anyFlash = true; nodeBusy = true;
+              const sibs = nodes[ln.parent].kids.filter((k) => k !== li && nodes[k].vis && !nodes[k].dying && !nodes[k].dead && nodes[k].kind === "file");
+              for (let e = 0; e < 3 && sibs.length; e++) pulses.push({ chain: [li, ln.parent, sibs.splice((Math.random() * sibs.length) | 0, 1)[0]], seg: 0, t: 0, pi: u.pi, echo: true });
+            }
+            glBrain.markNodesDirty();
+          }
+        }
+      }
+      const segs = []; let ok = true;
+      for (let k = 0; k <= u.seg && ok; k++) ok = projectEdgeSegs(u.chain[k], u.chain[k + 1], k < u.seg ? 1 : u.t, segs);
+      if (!ok) continue;
+      const c = PROJECTS[u.pi].color, flare = u.done ? u.fade : 0, lift = 0.3 + flare * 0.45;
+      let flareRadius = 0;
+      if (!u.done) { project(nodes[u.chain[u.seg + 1]], TP); flareRadius = (u.echo ? 4 : 7) + 3 * TP.s; }
+      glPulses.push({
+        segs: new Float32Array(segs),
+        lineWidth: (u.echo ? 0.8 : 1.3) + flare * (u.echo ? 0.3 : 1.1),
+        r: Math.round(c[0] + (255 - c[0]) * lift) / 255,
+        g: Math.round(c[1] + (255 - c[1]) * lift) / 255,
+        b: Math.round(c[2] + (255 - c[2]) * lift) / 255,
+        alpha: (u.echo ? 0.4 : 0.8) * (u.done ? u.fade : 1),
+        fx: PT[0], fy: PT[1], flareRadius,
+        fr: c[0] / 255, fg: c[1] / 255, fb: c[2] / 255,
+        flareAlpha: u.echo ? 0.55 : 0.95,
+      });
+    }
+
+    glBrain.draw({
+      nodes, edges, projects: PROJECTS, order, pulses: glPulses, cam, tr: TR, fov, screenX, screenY, W, H, dpr,
+      focusIdx: focus ? focus.idx : -1, hoverIdx: hover ? hover.idx : -1, focusPi, fogBase, fogInv,
+    });
+    drawLabelsGL(anyFlash, focusPi);
+    PACE.busy = computeBusy().busy;
+    scheduleNext();
+    return;
+  }
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+
+  // links, one stroke per project (plus one for cross-project links)
+  // each branch is a wandering fibre: a chain of short turns between parent and child
+  for (let i = 0; i < edgeBuckets.length; i++) edgeBuckets[i].length = 0;
+  for (let k = 0; k < edges.length; k++) {
+    const e = edges[k], S = EP[k], pa = P[e[0]], pb = P[e[1]]; if (!pa.s || !pb.s) { S.ok = false; continue; }
+    const a = nodes[e[0]], b = nodes[e[1]], off = e[8], np = off.length / 3, len = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z); let ok = true;
+    S[0] = pa.sx; S[1] = pa.sy;
+    // a fibre only a few pixels long on screen shows no kinks: lay its points on the straight line (no projections) and draw it as one segment
+    S.short = Math.abs(pa.sx - pb.sx) + Math.abs(pa.sy - pb.sy) < 12;
+    if (S.short) for (let j = 0; j < np; j++) { const t = (j + 1) / (np + 1); S[2 + j * 2] = pa.sx + (pb.sx - pa.sx) * t; S[3 + j * 2] = pa.sy + (pb.sy - pa.sy) * t; }
+    else for (let j = 0; j < np; j++) {
+      const t = (j + 1) / (np + 1), env = 1;
+      TMP.x = (a.x + (b.x - a.x) * t) * env + off[j * 3] * len; TMP.y = (a.y + (b.y - a.y) * t) * env + off[j * 3 + 1] * len; TMP.z = (a.z + (b.z - a.z) * t) * env + off[j * 3 + 2] * len;
+      project(TMP, TP); if (!TP.s) { ok = false; break; } S[2 + j * 2] = TP.sx; S[3 + j * 2] = TP.sy;
+    }
+    S[2 + np * 2] = pb.sx; S[3 + np * 2] = pb.sy; S.ok = ok;
+    if (ok) { const bd = Math.min(3, Math.floor(fog((pa.d + pb.d) / 2) * 4)); S.band = bd; edgeBuckets[e[2] * 16 + (bd << 2) + e[7]].push(k); }   // 0 = far side, 3 = nearest
+  }
+  // fibres: thin and coloured at the tips; thick, pale trunks near each project's body. New ones grow out from their parent.
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (let bd = 0; bd < 4; bd++) for (let wb = 0; wb < 4; wb++) {
+    ctx.lineWidth = WID[wb]; const off = (bd << 2) + wb;
+    for (let pi = 0; pi < PROJECTS.length; pi++) {
+      const b = edgeBuckets[pi * 16 + off]; if (!b.length) continue;
+      ctx.beginPath();
+      for (let bi = 0; bi < b.length; bi++) {
+        const k = b[bi], e = edges[k], S = EP[k], last = S.length / 2 - 1, t = Math.max(0, Math.min(1, nodes[e[1]].grow)), full = Math.floor(t * last);
+        ctx.moveTo(S[0], S[1]);
+        if (S.short) { if (t < 1 && full > 0) ctx.lineTo(S[full * 2], S[full * 2 + 1]); }
+        else for (let j = 1; j < last && j <= full; j++) ctx.lineTo(S[j * 2], S[j * 2 + 1]);       // straight runs joined by kinks
+        if (t >= 1) ctx.lineTo(S[last * 2], S[last * 2 + 1]);
+      }
+      ctx.strokeStyle = fibreColors[pi][off * 2 + (focusPi >= 0 && pi !== focusPi ? 1 : 0)]; ctx.stroke();
+    }
+  }
+  // small beads along the thin fibres
+  for (let pi = 0; pi < PROJECTS.length; pi++) {
+    const base = pi * 16, par = pi & 1; let styled = false;
+    for (let bo = 0; bo < 4; bo++) {
+      const b = edgeBuckets[base + BEAD_OFF[bo]];
+      for (let bi = 0; bi < b.length; bi++) {
+        const k = b[bi]; if ((k & 1) !== par) continue;
+        const e = edges[k]; if (nodes[e[1]].grow < 1) continue;
+        if (!styled) { ctx.fillStyle = beadColors[pi][focusPi >= 0 && pi !== focusPi ? 1 : 0]; styled = true; }
+        const S = EP[k], z = Math.max(0.7, Math.min(2.2, 2.4 * P[e[1]].s)); ctx.fillRect(S[4] - z / 2, S[5] - z / 2, z, z);
+      }
+    }
+  }
+
+  // nodes back-to-front
+  order.sort((a, b) => P[b].d - P[a].d);
+  for (let oi = 0; oi < order.length; oi++) {
+    const i = order[oi], n = nodes[i], q = P[i]; if (!q.s || n.kind === "joint" || n.grow <= 0) continue;   // not yet grown, or withered away
+    // nodes right in front of the camera fade out and stop growing, so they never wall off the view
+    const near = n === focus ? 1 : Math.max(0, Math.min(1, (q.d - 40) / 140));
+    const a = fog(q.d) * near * (focusPi >= 0 && n.pi !== focusPi ? 0.4 : 1), R = Math.min(maxPx(n), Math.max(0.5, n.r * q.s) * Math.max(0, Math.min(1, n.grow))), hot = n.heat, isF = n === focus, isH = n === hover;
+    if (n.kind === "project" || hot > 0.02 || n.flash > 0.02 || isF) {
+      const g = n.kind === "project" ? Math.min(64, Math.max(9, R * 5)) : Math.max(R * (3 + hot * 3 + n.flash * 5), 3 + n.flash * 15);
+      ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = a * (n.kind === "project" ? 0.55 : 0.25 + hot * 0.45 + n.flash * 0.5);
+      ctx.drawImage(sprites[n.pi], q.sx - g, q.sy - g, g * 2, g * 2); ctx.globalCompositeOperation = "source-over";
+    }
+    else if (n.kind === "file" && R > 0.7) { const g = R * 2.8; ctx.globalAlpha = a * 0.28; ctx.drawImage(sprites[n.pi], q.sx - g, q.sy - g, g * 2, g * 2); }   // soft halo, not a flat dot
+    ctx.globalAlpha = a * (n.kind === "folder" ? 0.55 : n.kind === "project" ? 1 : 0.42 + hot * 0.58);
+    const lift = hot * 0.45 + n.flash * 0.5 + (n.kind === "project" ? 0.35 : 0);
+    ctx.fillStyle = (n.dying ? WITHER_LUT : nodeLuts[n.pi])[lift >= 0.85 ? 85 : (lift * 100 + 0.5) | 0];
+    if (R < 1.3) ctx.fillRect(q.sx - R, q.sy - R, R * 2, R * 2); else { ctx.beginPath(); ctx.arc(q.sx, q.sy, R, 0, 6.2832); ctx.fill(); }
+    if (isF || isH) { ctx.globalAlpha = 0.9; ctx.strokeStyle = "#ECE9E4"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(q.sx, q.sy, R + 4, 0, 6.2832); ctx.stroke(); }
+  }
+  ctx.globalAlpha = 1;
+
+  // Signals: the path lights up only as far as the signal has travelled. When it reaches
+  // the file the neuron has fired: the whole path flares once, then fades.
+  ctx.globalCompositeOperation = "lighter"; ctx.lineJoin = "round";
+  for (let i = pulses.length - 1; i >= 0; i--) {
+    const u = pulses[i], n = u.chain.length;
+    if (u.done) { u.fade -= dt * 1.7; if (u.fade <= 0) { pulses.splice(i, 1); continue; } }
+    else {
+      u.t += dt * (nodes[u.chain[u.seg]].kind === "joint" || nodes[u.chain[u.seg + 1]].kind === "joint" ? 25.5 : 12.75);
+      if (u.t >= 1) {
+        if (u.seg < n - 2) { u.t = 0; u.seg++; }
+        else {
+          u.t = 1; u.done = true; u.fade = 1; const li = u.chain[n - 1], ln = nodes[li];
+          if (u.echo) ln.flash = Math.max(ln.flash, 0.24);
+          else {
+            ln.flash = 1; anyFlash = true; nodeBusy = true;
+            // the neuron fires: fainter signals jump to a few neighbours on the same branch
+            const sibs = nodes[ln.parent].kids.filter((k) => k !== li && nodes[k].vis && !nodes[k].dying && !nodes[k].dead && nodes[k].kind === "file");
+            for (let e = 0; e < 3 && sibs.length; e++) pulses.push({ chain: [li, ln.parent, sibs.splice((Math.random() * sibs.length) | 0, 1)[0]], seg: 0, t: 0, pi: u.pi, echo: true });
+          }
+        }
+      }
+    }
+    ctx.beginPath(); let ok = true;
+    for (let k = 0; k <= u.seg && ok; k++) ok = trace(u.chain[k], u.chain[k + 1], k < u.seg ? 1 : u.t, k === 0);
+    if (!ok) continue;
+    const c = PROJECTS[u.pi].color, flare = u.done ? u.fade : 0;
+    ctx.globalAlpha = (u.echo ? 0.4 : 0.8) * (u.done ? u.fade : 1); ctx.lineWidth = (u.echo ? 0.8 : 1.3) + flare * (u.echo ? 0.3 : 1.1);
+    ctx.strokeStyle = `rgb(${c.map((v) => Math.round(v + (255 - v) * (0.3 + flare * 0.45)))})`; ctx.stroke();
+    if (!u.done) { const q = P[u.chain[u.seg + 1]], g = (u.echo ? 4 : 7) + 3 * q.s; ctx.globalAlpha = u.echo ? 0.55 : 0.95; ctx.drawImage(sprites[u.pi], PT[0] - g, PT[1] - g, g * 2, g * 2); }
+  }
+  ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+
+  // labels: project names always (faded by depth), plus hovered / focused / just-changed nodes
+  ctx.textAlign = "center"; ctx.font = "600 12.5px system-ui,-apple-system,'Segoe UI',sans-serif";
+  for (const p of PROJECTS) {
+    const n = nodes[p.rootIdx], q = P[p.rootIdx]; if (!q.s) continue;
+    const a = fog(q.d) * (focusPi >= 0 && n.pi !== focusPi ? 0.35 : 1);
+    ctx.fillStyle = `rgba(236,233,228,${0.9 * a})`;
+    ctx.fillText(p.name, q.sx, q.sy - Math.min(maxPx(n), n.r * q.s) * 2.2 - 6);
+  }
+  if (hover || focus || anyFlash) {
+    ctx.textAlign = "left"; ctx.font = "600 12px system-ui,-apple-system,'Segoe UI',sans-serif";
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i], q = P[i]; if (!q.s || n.kind === "project" || n.kind === "joint") continue;
+      const show = n === hover || n === focus ? 1 : n.flash > 0.25 && (focusPi < 0 || n.pi === focusPi) ? Math.min(1, (n.flash - 0.25) * 2.5) : 0;
+      if (show <= 0) continue;
+      const x = q.sx + Math.min(maxPx(n), n.r * q.s) + 8;
+      ctx.fillStyle = `rgba(236,233,228,${show})`; ctx.fillText(n.label, x, q.sy + 4);
+      if (n.delta && n.flash > 0.25) { const w = ctx.measureText(n.label).width; ctx.fillStyle = n.delta[0] === "−" ? `rgba(217,107,107,${show})` : n.delta === "read" ? `rgba(154,149,141,${show})` : `rgba(127,182,133,${show})`; ctx.fillText(n.delta, x + w + 7, q.sy + 4); }
+    }
+  }
+  PACE.busy = computeBusy().busy;
+  scheduleNext();
+}
+if (glBrain) {
+  cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); glBrain.lost = true; stopLoop(); });
+  cv.addEventListener("webglcontextrestored", () => { glBrain.restore(); prevLabels = null; redrawNow = true; wakeDraw(); });
+}
+window.hudPause = (on) => {
+  const next = !!on;
+  if (next === hudPaused) return;
+  hudPaused = next;
+  if (hudPaused) { stopLoop(); stopPoll(); }
+  else { last = performance.now(); redrawNow = true; startPoll(true); wakeDraw(); }
+};
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { stopLoop(); stopPoll(); }
+  else if (!hudPaused) { last = performance.now(); redrawNow = true; startPoll(true); wakeDraw(); }
+});
+if (motionMQ) {
+  const onMotion = () => { calm = motionMQ.matches; PACE.calm = calm; if (!calm && !hudPaused && !document.hidden) { last = performance.now(); redrawNow = true; wakeDraw(); } };
+  if (motionMQ.addEventListener) motionMQ.addEventListener("change", onMotion);
+  else if (motionMQ.addListener) motionMQ.addListener(onMotion);
+}
+ready = true; wakeDraw();
+
+/* ============================ interaction ============================ */
+const card = document.getElementById("card"), hint = document.getElementById("hint");
+// compact sizes for the legend: three significant digits at most ("476 MB", "85.7 MB", "3.6 KB")
+const shortSize = (b) => { const u = ["B", "KB", "MB", "GB", "TB"]; let i = 0; while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; } return (i === 0 || b >= 100 ? Math.round(b) : b.toFixed(1)) + " " + u[i]; };
+const fmtSize = (b) => { let i = 0; while (b >= 1024 && i < 3) { b /= 1024; i++; } return i ? b.toFixed(1) + " " + ["KB", "MB", "GB"][i - 1] : b + " B"; };
+const pct = (b) => { const v = (100 * b) / TOTAL_BYTES; return v > 0 && v < 1 ? "<1" : String(Math.round(v)); };
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));   // file and folder names are not ours: never into innerHTML raw
+const filesText = (p) => `${p.fileCount}${p.truncated ? "+" : ""} file${p.fileCount === 1 && !p.truncated ? "" : "s"}`;
+function pick(x, y) {
+  if (glBrain) { TR[0] = Math.cos(cam.yaw); TR[1] = Math.sin(cam.yaw); TR[2] = Math.cos(cam.pitch); TR[3] = Math.sin(cam.pitch); }
+  let best = null, bd = 14;
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i], q = P[i];
+    if (glBrain) {
+      if (n.vis && !n.dead && n.kind !== "joint" && (n.grow === undefined || n.grow > 0)) project(n, q);
+      else { q.s = 0; continue; }
+    }
+    if (!q.s || n.kind === "joint") continue;
+    const d = Math.hypot(q.sx - x, q.sy - y) - n.r * q.s;
+    if (d < bd) { bd = d; best = n; }
+  }
+  return best;
+}
+function showCard(n) {
+  hint.style.visibility = n ? "hidden" : "";   // the card takes the bottom of the screen
+  if (!n) { card.style.display = "none"; return; }
+  const dot = `<span style="width:9px;height:9px;border-radius:50%;flex:none;background:rgb(${n.p.color})"></span>`;
+  const stats = n.kind === "file"
+    ? `<span><b>${fmtSize(Math.round(n.size))}</b> size</span><span><b>${n.f.w}×</b> edited</span><span><b>${n.f.r}×</b> read</span>`
+    : n.kind === "project"
+      ? `<span><b>${fmtSize(n.p.bytes)}</b> total</span><span><b>${filesText(n.p)}</b></span><span><b>${pct(n.p.bytes)}%</b> of brain</span>`
+      : (() => { const fs = n.p.files.filter((f) => (n.p.root + "/" + f.path).startsWith(n.path)), all = n.p.fileCount <= n.p.files.length;   // drawn files only: say so when some are not drawn
+        return `<span><b>${fmtSize(fs.reduce((t, f) => t + f.size, 0))}</b> ${all ? "total" : "shown"}</span><span><b>${fs.length}</b> file${fs.length === 1 ? "" : "s"}${all ? "" : " shown"}</span>`; })();
+  card.innerHTML = `<div class="t">${dot}<span class="lbl">${esc(n.label)}</span></div><div class="p" title="${esc(n.path)}">${esc(n.path)}</div><div class="s">${stats}</div>
+    <div class="btns">${n.kind === "file" ? `<button class="primary" data-a="Open file">Open file</button>` : ""}<button class="${n.kind === "file" ? "" : "primary"}" data-a="Open folder">Open folder</button><button data-a="back">Back</button></div>`;
+  card.style.display = "block";
+}
+function flyTo(n) {
+  focus = n; idle = 0;
+  document.body.toggleAttribute("data-keys", !!n);   // Escape flies back
+  if (!n) { cam.goal = { ...HOME }; showCard(null); }
+  else { cam.goal.dist = n.kind === "project" ? 300 + Math.cbrt(n.p.files.length) * 26 : n.kind === "folder" ? 190 : 120; showCard(n); }
+  legend.querySelectorAll(".row").forEach((r) => r.classList.toggle("on", !!n && n.pi === +r.dataset.i));
+  redrawNow = true; wakeDraw();
+}
+let toastT;
+card.addEventListener("click", (e) => {
+  const a = e.target.dataset && e.target.dataset.a; if (!a) return;
+  if (a === "back") return flyTo(null);
+  const folder = a === "Open folder" && focus.kind === "file", path = focus.kind === "file" ? (folder ? focus.p.real + "/" + focus.f.path.slice(0, focus.f.path.lastIndexOf("/") + 1) : focus.p.real + "/" + focus.f.path) : focus.path;
+  const t = document.getElementById("toast");
+  api("/api/open", { path }).catch(() => ({ ok: false })).then((r) => { t.innerHTML = r.ok ? `<b>Opened</b> &nbsp;<span>${esc(path)}</span>` : `<b>Could not open</b> &nbsp;<span>${esc(path)}</span>`; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2400); });
+});
+function syncLegendToggle() {
+  const collapsed = legend.classList.contains("collapsed"), live = PROJECTS.filter((p) => !p.gone).length;
+  legToggle.setAttribute("aria-expanded", String(!collapsed));
+  legToggle.title = collapsed ? `Show project index (${live})` : "Hide project index";
+  legToggle.textContent = collapsed ? `≡ ${live}` : "×";
+}
+function renderLegend() {
+  const live = PROJECTS.filter((p) => !p.gone).length;
+  legend.hidden = !live;
+  legRows.innerHTML = PROJECTS.map((p, i) => p.gone ? "" : `<div class="row${focus && focus.pi === i ? " on" : ""}" data-i="${i}" title="${esc(p.name)} · ${filesText(p)} · ${fmtSize(p.bytes)}" aria-label="${esc(p.name)} (${shortSize(p.bytes)})"><span class="dot" style="background:rgb(${p.color})"></span><span class="name">${esc(p.name)}</span><span class="n">${shortSize(p.bytes)}</span></div>`).join("");
+  syncLegendToggle();
+  fit();
+}
+renderLegend();
+legToggle.addEventListener("click", () => { legend.classList.toggle("collapsed"); syncLegendToggle(); fit(); });
+legend.addEventListener("click", (e) => { const r = e.target.closest(".row"); if (r) flyTo(nodes[PROJECTS[+r.dataset.i].rootIdx]); });
+
+let down = null;
+cv.addEventListener("mousedown", (e) => { down = { x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch, moved: false }; });
+addEventListener("mousemove", (e) => {
+  if (down) {
+    const dx = e.clientX - down.x, dy = e.clientY - down.y; if (Math.hypot(dx, dy) > 4) { down.moved = true; dragging = true; cv.classList.add("drag"); }
+    if (down.moved) { cam.yaw = down.yaw - dx * 0.005; cam.pitch = Math.max(-1.3, Math.min(1.3, down.pitch + dy * 0.005)); idle = 0; wakeDraw(); }
+  } else if (e.target === cv) { const next = pick(e.clientX, e.clientY); if (next !== hover) { hover = next; cv.classList.toggle("point", !!hover); redrawNow = true; wakeDraw(); } }
+});
+addEventListener("mouseup", (e) => {
+  if (down && !down.moved && e.target === cv) { const n = pick(e.clientX, e.clientY); flyTo(n); }
+  down = null; dragging = false; cv.classList.remove("drag");
+});
+cv.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const dist = cam.goal.dist, newDist = Math.max(60, Math.min(4200, dist * Math.exp(e.deltaY * 0.0011)));
+  if (!focus) {
+    const [x, y, z] = zoomShift({ dx: e.clientX - screenX, dy: e.clientY - screenY, dist, newDist, fov, yaw: cam.yaw, pitch: cam.pitch });
+    cam.goal.tx += x; cam.goal.ty += y; cam.goal.tz += z;
+  }
+  cam.goal.dist = newDist; idle = 0; wakeDraw();
+}, { passive: false });
+addEventListener("keydown", (e) => { if (e.key === "Escape") flyTo(null); });
+</script>
+</body>
+</html>

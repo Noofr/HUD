@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script src="host.js"></script>
+<meta charset="utf-8">
+<script src="/no-menu.js"></script>
+<script src="/quiet-dom.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HUD Dashboard</title>
+<!--
+  Free modules floating over the desktop: the gaps show the wallpaper.
+  Drag the gap between two modules to resize them; the neighbour gives or takes the space.
+    modules   plain divs styled as glass (CSS only: the Liquid Glass JS refraction drew nothing visible in a see-through window)
+    glow      MeshGradient from Paper Shaders (github.com/paper-design/shaders), faint, only inside the modules
+    logo      LiquidMetal from Paper Shaders (github.com/paper-design/liquid-logo)
+  All are stored in ui/vendor/ (tools/fetch_vendor.py), so nothing loads from the internet.
+  The HUD opens this page in its own see-through window on the desktop layer; data comes from the HUD's local server.
+
+  Design rules taken from the dashboards researched (Linear, Vercel, Raycast, Apple and Windows widget guidelines):
+    - one purpose per module, one hero (the brain), one primary action per module
+    - colour is scarce: orange only for "act on this" and "running now"; everything else is white at four strengths
+    - hierarchy from type size and weight, not from boxes, capitals or colour
+    - spacing on a 4px grid; hairline borders, no shadows
+-->
+<link rel="stylesheet" href="/dashboard/page.css">
+<link rel="stylesheet" href="/dashboard/crew.css">
+<link rel="stylesheet" href="/dashboard/backdrop.css">
+<link rel="stylesheet" href="/dashboard/logo.css">
+<link rel="stylesheet" href="/dashboard/editor.css">
+<link rel="stylesheet" href="/dashboard/addons.css">
+</head>
+<body tabindex="-1">
+<div id="bg"></div>
+<div id="mods"></div>
+<div id="grips"></div>
+<div id="editCols"></div>
+<canvas id="crew"></canvas>
+<aside id="drawer" aria-label="Edit layout" hidden></aside>
+<div id="optPanel" aria-label="Module options" hidden></div>
+<div id="dropLine"></div>
+<div id="dragGhost"></div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+<div id="toast" aria-live="polite"></div>
+<script>
+/* anything that goes wrong on this page is written to ui.log in the HUD's settings folder */
+window.hudLog = (msg) => { try { fetch("/api/log", { method: "POST", headers: { "X-HUD-Token": location.hash.slice(1), "Content-Type": "application/json" }, body: JSON.stringify({ msg: "dashboard: " + msg }) }).catch(() => {}); } catch (e) {} };   // no answer: not a rejection to log again
+addEventListener("error", (e) => hudLog("error " + e.message + " @" + (e.filename || "").split("/").pop() + ":" + e.lineno));
+addEventListener("unhandledrejection", (e) => hudLog("rejection " + (e.reason && (e.reason.stack || e.reason.message) || e.reason)));
+// a press that lands before the page has finished starting is remembered and acted on as soon as it can be
+addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("#toWidget"); if (b && !window.hudMorph) window.hudEarlyFold = true; }, true);
+addEventListener("pointerdown", (e) => { const b = e.target.closest && e.target.closest("button"); if (b) hudLog("press " + (b.id || b.textContent.trim().slice(0, 20))); }, true);
+/* diagnostics: count the WebGL contexts this page makes (Chromium keeps ~16 live) and log any that are lost */
+window.hudGl = { made: 0, failed: 0, lost: 0, lines: 0 };
+window.hudGlWho = (c) => { const m = c.closest && c.closest(".mod"); if (m) return "module " + [...m.classList].filter((k) => k !== "mod" && k !== "glass-container").join(".") + (c.classList.contains("glow") ? " glow" : " glass");
+  const p = c.parentElement; return (p && p.id ? "#" + p.id : p && p.closest && p.closest("[id]") ? "#" + p.closest("[id]").id : "?") + " canvas"; };
+{
+  const orig = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+    const gl = /^(webgl2?|experimental-webgl)$/.test(type), first = gl && !this.__hudGl;
+    const ctx = orig.call(this, type, ...rest);
+    if (first) { this.__hudGl = ctx ? type : "failed"; if (ctx) hudGl.made++; else { hudGl.failed++; hudLog("webgl " + type + " context refused for " + hudGlWho(this) + " (made " + hudGl.made + ")"); } }
+    return ctx;
+  };
+  const lostLine = (where) => (e) => { if (e.type === "webglcontextlost") hudGl.lost++; if (hudGl.lines++ < 40) hudLog(e.type + " on " + where(e.target) + " (made " + hudGl.made + ", lost " + hudGl.lost + ")"); };
+  addEventListener("webglcontextlost", lostLine(hudGlWho), true);
+  addEventListener("webglcontextrestored", lostLine(hudGlWho), true);
+  window.hudGlWatch = (win, name) => { try { const f = lostLine(() => name + " canvas"); win.addEventListener("webglcontextlost", f, true); win.addEventListener("webglcontextrestored", f, true); } catch (e) { hudLog("gl watch " + name + ": " + e); } };
+}
+</script>
+<script type="module" src="/dashboard/main.js"></script>
+</body>
+</html>

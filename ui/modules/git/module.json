@@ -1,0 +1,18 @@
+{
+  "id": "git",
+  "name": "Git",
+  "description": "Branch, dirty count, sync status and last commit per project.",
+  "version": "1",
+  "entry": "index.html",
+  "data": ["git"],
+  "min_h": 96,
+  "multiple": false,
+  "options": [
+    {
+      "key": "dirty_only",
+      "label": "Dirty repos only",
+      "type": "toggle",
+      "default": false
+    }
+  ]
+}

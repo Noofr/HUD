@@ -1,0 +1,13 @@
+{
+  "id": "brain",
+  "name": "Brain",
+  "description": "Interactive memory and project graph.",
+  "version": "1",
+  "kind": "page",
+  "entry": "module.js",
+  "style": "module.css",
+  "data": [],
+  "min_h": 64,
+  "multiple": false,
+  "options": []
+}

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/modules/base.css">
+<style>
+  .sess { padding: 7px 2px; border-bottom: 1px solid var(--line); }
+  .sess:last-child { border-bottom: 0; }
+  .sh { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; font-weight: 500; }
+  .sh .stitle { color: var(--t3); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+  .sh .sproj { white-space: nowrap; flex: none; }
+  .ag { display: flex; align-items: center; gap: 8px; padding: 4px 0 1px 10px; min-width: 0; }
+  .ag .desc { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: var(--t2); }
+  .ag .dur { flex: none; font-size: 12px; color: var(--t3); }
+  .mtag { font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--t3); background: var(--fill); border-radius: 999px; padding: 1px 6px; flex: none; max-width: 96px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .phase { font-size: 11px; color: var(--t3); flex: none; }
+  .phase.working { color: var(--accent); }
+</style>
+</head>
+<body>
+<div id="out" class="body"><div class="empty">No agents running</div></div>
+<script src="/modules/sdk.js"></script>
+<script>
+(() => {
+  const out = document.getElementById("out");
+  let opts = { idle: false };
+  let lastState = null;
+  let receivedAt = Date.now();
+  let stopTimer = null;
+
+  const phaseLabel = { working: "working", waiting: "your turn", idle: "idle" };
+
+  const toSec = (ts) => {
+    const n = Number(ts);
+    if (!Number.isFinite(n) || n <= 0) return 0;
+    return n > 1e12 ? n / 1000 : n;
+  };
+
+  const currentNow = () => {
+    const base = toSec(lastState && lastState.now) || (receivedAt / 1000);
+    return base + Math.max(0, (Date.now() - receivedAt) / 1000);
+  };
+
+  const fmtDur = (started, nowSec) => {
+    const s0 = toSec(started);
+    if (!s0) return "—";
+    const s = Math.max(0, Math.floor(nowSec - s0));
+    if (s < 60) return s + "s";
+    if (s < 3600) return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    return `${h}h ${String(m).padStart(2, "0")}m`;
+  };
+
+  const tickTimers = () => {
+    const nowSec = currentNow();
+    const els = out.querySelectorAll("[data-started]");
+    for (const el of els) {
+      el.textContent = fmtDur(el.dataset.started, nowSec);
+    }
+  };
+
+  const syncInterval = (hasAgents) => {
+    if (hasAgents && !stopTimer) {
+      stopTimer = HUD.every(1000, tickTimers);
+    } else if (!hasAgents && stopTimer) {
+      stopTimer();
+      stopTimer = null;
+    }
+  };
+
+  const render = () => {
+    if (!lastState) return;
+    const sessions = Array.isArray(lastState.sessions) ? lastState.sessions : [];
+    const multi = Array.isArray(lastState.peers) && lastState.peers.length > 0;
+    const withAgents = sessions.filter((s) => Array.isArray(s && s.agents) && s.agents.length > 0);
+    const withoutAgents = opts.idle ? sessions.filter((s) => !Array.isArray(s && s.agents) || s.agents.length === 0) : [];
+
+    if (!withAgents.length && !withoutAgents.length) {
+      syncInterval(false);
+      out.innerHTML = '<div class="empty">No agents running</div>';
+      return;
+    }
+
+    const nowSec = currentNow();
+    let html = "";
+    for (const s of withAgents) {
+      const tag = multi && s.machine ? `<span class="mtag" title="${HUD.esc(s.machine)}">${HUD.esc(s.machine)}</span>` : "";
+      html += `<div class="sess">
+        <div class="sh">${tag}<span class="sproj">${HUD.esc(s.project || "Session")}</span><span class="stitle">${s.title ? HUD.esc(s.title) : ""}</span></div>`;
+      for (const a of s.agents) {
+        if (!a) continue;
+        const desc = a.desc || a.type || a.id || "agent";
+        const started = toSec(a.started);
+        html += `<div class="ag">
+          <span class="dot warn"></span>
+          <span class="desc" title="${HUD.esc(desc)}">${HUD.esc(desc)}</span>
+          <span class="dur num" data-started="${HUD.esc(started)}">${HUD.esc(fmtDur(started, nowSec))}</span>
+        </div>`;
+      }
+      html += "</div>";
+    }
+
+    for (const s of withoutAgents) {
+      const tag = multi && s.machine ? `<span class="mtag" title="${HUD.esc(s.machine)}">${HUD.esc(s.machine)}</span>` : "";
+      const p = s.phase || "idle";
+      const label = phaseLabel[p] || p;
+      html += `<div class="row">
+        ${tag}
+        <div class="m"><div>${HUD.esc(s.project || "Session")}</div>${s.title ? `<small>${HUD.esc(s.title)}</small>` : ""}</div>
+        <span class="phase ${HUD.esc(p)}">${HUD.esc(label)}</span>
+      </div>`;
+    }
+
+    out.innerHTML = html;
+    syncInterval(withAgents.length > 0);
+  };
+
+  HUD.ready((init) => {
+    opts = { ...opts, ...(init.opts || {}) };
+    HUD.on("state", (val) => {
+      lastState = val || {};
+      receivedAt = Date.now();
+      render();
+    });
+  });
+
+  HUD.onOpts((next) => {
+    opts = { ...opts, ...(next || {}) };
+    render();
+  });
+})();
+</script>
+</body>
+</html>

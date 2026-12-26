@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/modules/base.css">
+<style>
+  .row { gap: 8px; padding: 6px 2px; }
+  .path { direction: rtl; unicode-bidi: plaintext; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--t1); }
+  .age { flex: none; font-size: 12px; color: var(--t3); }
+  @media (max-width: 240px) {
+    .chip { padding: 2px 5px; font-size: 9px; }
+  }
+</style>
+</head>
+<body>
+<div id="out" class="body"><div class="empty">No recent activity</div></div>
+<script src="/modules/sdk.js"></script>
+<script>
+(() => {
+  const out = document.getElementById("out");
+  let opts = { limit: 30 };
+  let lastData = null;
+
+  const toSec = (ts) => {
+    const n = Number(ts);
+    if (!Number.isFinite(n) || n <= 0) return 0;
+    return n > 1e12 ? n / 1000 : n;
+  };
+
+  const ago = (ts) => {
+    const s0 = toSec(ts);
+    if (!s0) return "";
+    const s = Math.max(0, Math.floor(Date.now() / 1000 - s0));
+    if (s < 60) return s + "s";
+    if (s < 3600) return Math.floor(s / 60) + "m";
+    if (s < 86400) return Math.floor(s / 3600) + "h";
+    return Math.floor(s / 86400) + "d";
+  };
+
+  const render = () => {
+    const raw = (lastData && Array.isArray(lastData.items)) ? lastData.items : [];
+    const limit = Math.min(200, Math.max(1, Math.floor(Number(opts.limit) || 30)));
+    const items = raw
+      .filter(Boolean)
+      .slice()
+      .sort((a, b) => toSec(b.ts) - toSec(a.ts))
+      .slice(0, limit);
+
+    if (!items.length) {
+      out.innerHTML = '<div class="empty">No recent activity</div>';
+      return;
+    }
+
+    let html = "";
+    for (const it of items) {
+      const kind = it.kind || "event";
+      const path = it.path || "";
+      const project = it.project || "";
+      const ts = toSec(it.ts);
+      html += `<div class="row">
+        <span class="chip">${HUD.esc(kind)}</span>
+        <div class="m">
+          <div class="mono path" title="${HUD.esc(path)}">\u200E${HUD.esc(path || "—")}\u200E</div>
+          ${project ? `<small>${HUD.esc(project)}</small>` : ""}
+        </div>
+        <span class="age num" data-ts="${HUD.esc(ts)}">${HUD.esc(ago(ts))}</span>
+      </div>`;
+    }
+    out.innerHTML = html;
+  };
+
+  HUD.every(30000, () => {
+    const els = out.querySelectorAll("[data-ts]");
+    for (const el of els) el.textContent = ago(el.dataset.ts);
+  });
+
+  HUD.ready((init) => {
+    opts = { ...opts, ...(init.opts || {}) };
+    HUD.on("activity", (val) => {
+      lastData = val || { items: [] };
+      render();
+    });
+  });
+
+  HUD.onOpts((next) => {
+    opts = { ...opts, ...(next || {}) };
+    render();
+  });
+})();
+</script>
+</body>
+</html>

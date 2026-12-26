@@ -1,0 +1,19 @@
+{
+  "id": "notes",
+  "name": "Notes",
+  "description": "A sticky note saved in your layout.",
+  "version": "1",
+  "entry": "index.html",
+  "data": [],
+  "min_h": 72,
+  "multiple": true,
+  "options": [
+    {
+      "key": "size",
+      "label": "Text size",
+      "type": "select",
+      "choices": ["small", "normal", "large"],
+      "default": "normal"
+    }
+  ]
+}
